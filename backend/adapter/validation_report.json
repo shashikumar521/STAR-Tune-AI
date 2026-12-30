@@ -1,0 +1,29 @@
+{
+  "source_file": "star_tune_ai_training_dataset.jsonl",
+  "total_lines": 200,
+  "non_empty_lines": 200,
+  "blank_lines": 0,
+  "valid_records": 200,
+  "invalid_records": 0,
+  "malformed_json": 0,
+  "duplicate_records": 0,
+  "missing_messages": 0,
+  "invalid_roles": 0,
+  "empty_instructions": 0,
+  "empty_responses": 0,
+  "star_formatted_records": 200,
+  "categories": {
+    "AI/ML": 35,
+    "Software Development": 35,
+    "Project Experience": 35,
+    "Problem Solving": 35,
+    "Teamwork": 21,
+    "Leadership": 14,
+    "Behavioural": 17,
+    "Adaptability": 8
+  },
+  "errors": [],
+  "train_count": 160,
+  "validation_count": 40,
+  "prompt_leakage_overlap": 0
+}

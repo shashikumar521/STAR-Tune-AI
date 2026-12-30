@@ -1,0 +1,38 @@
+[
+  {
+    "prompt": "Interview question: How did you handle choosing between two technical approaches?\nCandidate context: The team had to choose between a simple implementation and a more complex architecture. I needed to recommend an approach that matched the project scope. I compared implementation effort, reliability, maintenance, performance needs, and deployment constraints, then explained the trade-offs to the team. The decision was based on project requirements rather than choosing the most complicated technology.\nRespond as a professional candidate in the STAR format. Keep the answer grounded in the supplied details, use first person, and do not add unsupported claims.",
+    "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "base_response": "Situation: As part of my role at [Company], I was tasked with leading the development of a new feature for our flagship product, which required making a critical technical decision.\n\nTask: To determine whether we should implement the feature using a straightforward, simpler approach or a more complex architectural design that would offer enhanced functionality but also increased complexity and potential risks.\n\nAction: After gathering all necessary information about both options, including their respective implementation efforts, reliability, maintenance costs, performance demands, and deployment considerations, I conducted a thorough analysis. This involved comparing the pros and cons of each approach against the specific project requirements outlined by stakeholders.\n\nResult: Based on this comprehensive evaluation, I recommended the simpler implementation approach. This choice aligned closely with the project's goals and resources while ensuring that the feature could be delivered within the allocated time frame and budget. Additionally, it minimized the risk of introducing unnecessary complications into the system, thereby enhancing overall stability and maintainability.\n\nThe recommendation was well-received by the team, who appreciated the balance between functionality and simplicity. It allowed us to focus on delivering value to users efficiently without compromising on quality or scalability.",
+    "finetuned_response": "**Situation:** The team had to choose between a simple implementation and a more complex architecture.\n\n**Task:** I needed to recommend an approach that matched the project scope.\n\n**Action:** I compared implementation effort, reliability, maintenance, performance needs, and deployment constraints, then explained the trade-offs to the team.\n\n**Result:** The decision was based on project requirements rather than choosing the most complicated technology.",
+    "base_star_sections": {
+      "situation": true,
+      "task": true,
+      "action": true,
+      "result": true
+    },
+    "finetuned_star_sections": {
+      "situation": true,
+      "task": true,
+      "action": true,
+      "result": true
+    }
+  },
+  {
+    "prompt": "Interview question: What was your role when you were improving application error handling?\nCandidate context: Users could not tell whether a failed operation was caused by invalid input or a service outage. I needed to make failures understandable and recoverable. I added input validation, separated expected errors from unexpected exceptions, displayed actionable messages, and added retry behavior only for suitable transient failures. Users received clearer feedback and the application failed more gracefully.\nWrite a concise, professional first-person interview answer using the STAR method. Use only the supplied context. Do not invent names, metrics, awards, dates, or outcomes. Clearly label Situation, Task, Action, and Result.",
+    "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "base_response": "Situation: As part of my role in enhancing our application's error handling capabilities, I identified a critical issue where users couldn't discern between operational failures due to invalid inputs and those resulting from service outages.\n\nTask: My primary objective was to ensure that all errors were clearly communicated to users so they could understand what had gone wrong and how to proceed.\n\nAction: To achieve this, I implemented several strategies:\n1. Added robust input validation to catch and report on invalid data before it reached the application.\n2. Separated common errors (like incorrect input formats) into expected exceptions from rare, non-recoverable issues (like network failures).\n3. Created detailed, actionable error messages that provided clear guidance on next steps.\n4. Introduced a retry mechanism specifically designed to handle transient failures, such as temporary server downtime or network connectivity issues.\n\nResult: The implementation led to significant improvements in user experience. Users now received immediate feedback about their actions and understood why certain operations failed. This resulted in fewer frustrated users and higher satisfaction rates. Additionally, the application became more resilient, with fewer instances of abrupt crashes, which improved overall system reliability.",
+    "finetuned_response": "**Situation:** Users could not tell whether a failed operation was caused by invalid input or a service outage.\n\n**Task:** I needed to make failures understandable and recoverable.\n\n**Action:** I added input validation, separated expected errors from unexpected exceptions, displayed actionable messages, and added retry behavior only for suitable transient failures.\n\n**Result:** Users received clearer feedback and the application failed more gracefully.",
+    "base_star_sections": {
+      "situation": true,
+      "task": true,
+      "action": true,
+      "result": true
+    },
+    "finetuned_star_sections": {
+      "situation": true,
+      "task": true,
+      "action": true,
+      "result": true
+    }
+  }
+]
