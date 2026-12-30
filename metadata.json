@@ -1,0 +1,6 @@
+{
+  "name": "STAR-Tune AI",
+  "description": "Structured STAR interview answer workspace powered by live AI generation, side-by-side model comparison, ChatML JSONL dataset exploration, and Colab LoRA training log inspection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

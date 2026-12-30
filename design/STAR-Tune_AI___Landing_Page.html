@@ -1,0 +1,523 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STAR-Tune AI — Prepare Smarter. Answer Better.</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="099a0672bf6599a8===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#1F108E',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#3730A3',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#712EDD',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EBDDFF',
+        'light-on-secondary-container': '#250059',
+        'light-tertiary': '#511C00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDBCC',
+        'light-on-tertiary-container': '#351000',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF8FF',
+        'light-on-background': '#131B2E',
+        'light-surface': '#FAF8FF',
+        'light-surface-dim': '#D2D9F4',
+        'light-surface-bright': '#FAF8FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F3FF',
+        'light-surface-container': '#EAEDFF',
+        'light-surface-container-high': '#E2E7FF',
+        'light-surface-container-highest': '#DAE2FD',
+        'light-on-surface': '#131B2E',
+        'light-surface-variant': '#E4E0F1',
+        'light-on-surface-variant': '#464553',
+        'light-outline': '#777584',
+        'light-outline-variant': '#C8C4D5',
+        'light-inverse-surface': '#283044',
+        'light-inverse-on-surface': '#EEF0FF',
+        'light-inverse-primary': '#C3C0FF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#C3C0FF',
+        'dark-on-primary': '#231691',
+        'dark-primary-container': '#3730A3',
+        'dark-on-primary-container': '#E2DFFF',
+        'dark-secondary': '#D3BBFF',
+        'dark-on-secondary': '#3F008D',
+        'dark-secondary-container': '#5B00C5',
+        'dark-on-secondary-container': '#EBDDFF',
+        'dark-tertiary': '#FFB694',
+        'dark-on-tertiary': '#571F00',
+        'dark-tertiary-container': '#7A3003',
+        'dark-on-tertiary-container': '#FFDBCC',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0B1326',
+        'dark-on-background': '#DAE2FD',
+        'dark-surface': '#0B1326',
+        'dark-surface-dim': '#0B1326',
+        'dark-surface-bright': '#31394D',
+        'dark-surface-container-lowest': '#060E20',
+        'dark-surface-container-low': '#131B2E',
+        'dark-surface-container': '#171F33',
+        'dark-surface-container-high': '#222A3D',
+        'dark-surface-container-highest': '#2D3449',
+        'dark-on-surface': '#DAE2FD',
+        'dark-surface-variant': '#464553',
+        'dark-on-surface-variant': '#C8C4D5',
+        'dark-outline': '#918F9E',
+        'dark-outline-variant': '#464553',
+        'dark-inverse-surface': '#DAE2FD',
+        'dark-inverse-on-surface': '#283044',
+        'dark-inverse-primary': '#544FC0',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes neuralPulse {
+      0%, 100% { opacity: 0.45; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.12); }
+    }
+    .neural-node { animation: neuralPulse 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .neural-node-delay { animation: neuralPulse 3.2s ease-in-out 1.2s infinite; transform-box: fill-box; transform-origin: center; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col">
+
+  <!-- Top Site Navigation -->
+  <header class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant">
+    <div class="max-w-7xl mx-auto px-gutter-md lg:px-gutter-xl h-16 flex items-center justify-between gap-gutter-md">
+      <a href="LandingPage.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded">
+        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <rect width="36" height="36" rx="8" fill="#1F108E"></rect>
+          <path d="M18 6L20.8 15.2L30 18L20.8 20.8L18 30L15.2 20.8L6 18L15.2 15.2L18 6Z" stroke="#C3C0FF" stroke-width="1.75" fill="#3730A3"></path>
+          <circle cx="18" cy="6" r="2.2" fill="#FFFFFF"></circle>
+          <circle cx="30" cy="18" r="2.2" fill="#FFFFFF"></circle>
+          <circle cx="18" cy="30" r="2.2" fill="#FFFFFF"></circle>
+          <circle cx="6" cy="18" r="2.2" fill="#FFFFFF"></circle>
+          <circle cx="18" cy="18" r="2.6" fill="#D3BBFF"></circle>
+        </svg>
+        <div class="flex flex-col">
+          <span class="font-headline text-title-md text-light-on-surface leading-tight">STAR-Tune AI</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant leading-tight hidden sm:inline">Prepare Smarter. Answer Better.</span>
+        </div>
+      </a>
+
+      <nav aria-label="Landing navigation" class="hidden md:flex items-center gap-gutter-lg">
+        <a href="#star-methodology" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">STAR Method</a>
+        <a href="#how-it-works" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">How It Works</a>
+        <a href="#lora-finetuning" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">LoRA Fine-Tuning</a>
+        <a href="#tech-stack" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">Tech Stack</a>
+      </nav>
+
+      <div class="flex items-center gap-gutter-sm">
+        <a href="../overview-dashboard/OverviewDashboard.html" class="hidden sm:inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">Open Dashboard</span>
+        </a>
+        <a href="../interview-workspace/InterviewWorkspace.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">Start Preparing</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <!-- Hero Section -->
+    <section class="py-section lg:py-16 border-b border-light-outline-variant bg-light-surface">
+      <div class="max-w-7xl mx-auto px-gutter-md lg:px-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+        <div class="lg:col-span-7 flex flex-col gap-gutter-lg">
+          <div class="inline-flex items-center gap-gutter-sm self-start px-gutter-md py-gutter-xs rounded-full bg-light-surface-container border border-light-outline-variant">
+            <span class="w-2 h-2 rounded-full bg-light-secondary" aria-hidden="true"></span>
+            <span class="font-label text-label-md text-light-on-surface">Academic AI/ML Milestone • LoRA Fine-Tuned LLM</span>
+          </div>
+
+          <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance">
+            Turn Your Experience Into Powerful Interview Answers.
+          </h1>
+
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant max-w-prose text-pretty">
+            Meet STAR-Tune AI, a specialized interview assistant powered by an open-source language model fine-tuned using LoRA.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
+            <a href="../interview-workspace/InterviewWorkspace.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">auto_awesome</span>
+              <span data-design-text-token="label-lg">Start Preparing</span>
+            </a>
+            <a href="#how-it-works" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">play_circle</span>
+              <span data-design-text-token="label-lg">Explore How It Works</span>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-3 gap-gutter-md pt-gutter-md border-t border-light-outline-variant max-w-lg">
+            <div>
+              <p class="font-mono text-title-md text-light-primary tabular-nums">Qwen2.5-1.5B</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Base Instruct Model</p>
+            </div>
+            <div>
+              <p class="font-mono text-title-md text-light-primary tabular-nums">Rank 8 / α 16</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant">PEFT LoRA Adapter</p>
+            </div>
+            <div>
+              <p class="font-mono text-title-md text-light-primary tabular-nums">4-Part STAR</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Structured Output</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+          <div class="relative rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-lowest p-gutter-sm shadow-sm">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCUSXtPnvJxkw1uOtCqlxllx0UfpPkWEoewh8mhMEGo9bQGdo2jBuWEbIBCnboJkotHeYQqX2cSnNl68u9Q6pbLC0-edNwRPZRgBvSYY0J0U5zvjarZmdvxzu83hf9NYWMLWg66X9-rE6xJDSp-3qkhFdqpfkZ3BN5qLXHkZ7-pIs5jE6ENqqnTqMmJG09OcWz1RzN-eUHF7ro0ShyfKnLfSArEyb53sY3OJpUWKyccpbEbncnLGkV6z1eM" alt="STAR-Tune AI neural network and four-point STAR illustration" class="w-full aspect-[4/3] object-cover rounded-md" data-stitch-original-src="beeab4b0a91559c7===../../images/hero_neural_star.jpg">
+            <!-- Subtle Animated Neural Network Overlay Indicator -->
+            <div class="mt-gutter-sm flex items-center justify-between px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low">
+              <div class="flex items-center gap-gutter-sm">
+                <svg width="28" height="20" viewBox="0 0 28 20" fill="none" aria-hidden="true">
+                  <line x1="4" y1="10" x2="14" y2="4" stroke="#712EDD" stroke-width="1.2"></line>
+                  <line x1="4" y1="10" x2="14" y2="16" stroke="#712EDD" stroke-width="1.2"></line>
+                  <line x1="14" y1="4" x2="24" y2="10" stroke="#1F108E" stroke-width="1.2"></line>
+                  <line x1="14" y1="16" x2="24" y2="10" stroke="#1F108E" stroke-width="1.2"></line>
+                  <circle cx="4" cy="10" r="2.5" fill="#1F108E" class="neural-node"></circle>
+                  <circle cx="14" cy="4" r="2.5" fill="#712EDD" class="neural-node-delay"></circle>
+                  <circle cx="14" cy="16" r="2.5" fill="#712EDD" class="neural-node"></circle>
+                  <circle cx="24" cy="10" r="2.5" fill="#1F108E" class="neural-node-delay"></circle>
+                </svg>
+                <span class="font-mono text-mono-sm text-light-on-surface">LoRA Adapter Architecture</span>
+              </div>
+              <span class="font-label text-label-sm text-light-primary">PEFT Ready</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Product Preview -->
+    <section class="py-section bg-light-surface-container-low border-b border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md lg:px-gutter-xl">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md mb-gutter-xl">
+          <div>
+            <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">Structured Interview Output Preview</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs">Transform raw project notes into a clear, four-part STAR narrative.</p>
+          </div>
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm self-start">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>
+            <span>Demo Preview</span>
+          </span>
+        </div>
+
+        <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant mb-gutter-lg">
+            <div>
+              <span class="font-label text-label-sm text-light-primary uppercase">Sample Prompt</span>
+              <p class="font-title text-title-md text-light-on-surface mt-gutter-xs">&#34;Describe a challenging technical project and how you delivered results.&#34;</p>
+            </div>
+            <a href="../generated-star-answer/GeneratedStarAnswer.html" class="font-label text-label-md text-light-primary hover:underline inline-flex items-center gap-gutter-xs">
+              <span>Inspect Full View</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+            </a>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+            <div class="p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant">
+              <div class="flex items-center gap-gutter-sm mb-gutter-sm">
+                <span class="material-symbols-outlined text-light-primary text-[20px]" aria-hidden="true">location_on</span>
+                <span class="font-label text-label-lg text-light-on-surface">SITUATION</span>
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Our analytics pipeline experienced 4.2s query latency during peak academic dataset ingestion.</p>
+            </div>
+            <div class="p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant">
+              <div class="flex items-center gap-gutter-sm mb-gutter-sm">
+                <span class="material-symbols-outlined text-light-primary text-[20px]" aria-hidden="true">assignment</span>
+                <span class="font-label text-label-lg text-light-on-surface">TASK</span>
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface-variant">I was responsible for reducing p95 response time under 500ms without increasing cluster cost.</p>
+            </div>
+            <div class="p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant">
+              <div class="flex items-center gap-gutter-sm mb-gutter-sm">
+                <span class="material-symbols-outlined text-light-primary text-[20px]" aria-hidden="true">engineering</span>
+                <span class="font-label text-label-lg text-light-on-surface">ACTION</span>
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Profiled SQL bottlenecks, added composite indexing, and introduced asynchronous batch caching.</p>
+            </div>
+            <div class="p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant">
+              <div class="flex items-center gap-gutter-sm mb-gutter-sm">
+                <span class="material-symbols-outlined text-light-primary text-[20px]" aria-hidden="true">verified</span>
+                <span class="font-label text-label-lg text-light-on-surface">RESULT</span>
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Cut p95 latency by 84% to 380ms and passed load testing at 3x concurrent traffic.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAR Methodology -->
+    <section id="star-methodology" class="py-section bg-light-surface border-b border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md lg:px-gutter-xl">
+        <div class="max-w-2xl mb-gutter-xl">
+          <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">The STAR Methodology</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-sm">Every response generated by our LoRA fine-tuned model follows the four-part behavioral and technical interview standard.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+            <div class="w-10 h-10 rounded bg-light-surface-container flex items-center justify-center text-light-primary">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">location_on</span>
+            </div>
+            <h3 class="font-title text-title-lg text-light-on-surface">Situation</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant">Understand the background. Set the technical context, constraints, and team environment concisely.</p>
+          </article>
+
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+            <div class="w-10 h-10 rounded bg-light-surface-container flex items-center justify-center text-light-primary">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">assignment</span>
+            </div>
+            <h3 class="font-title text-title-lg text-light-on-surface">Task</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant">Identify the responsibility. Clarify your specific ownership, goals, and success criteria.</p>
+          </article>
+
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+            <div class="w-10 h-10 rounded bg-light-surface-container flex items-center justify-center text-light-primary">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">engineering</span>
+            </div>
+            <h3 class="font-title text-title-lg text-light-on-surface">Action</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant">Describe the steps taken. Detail engineering trade-offs, tools used, and decisions made.</p>
+          </article>
+
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+            <div class="w-10 h-10 rounded bg-light-surface-container flex items-center justify-center text-light-primary">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">verified</span>
+            </div>
+            <h3 class="font-title text-title-lg text-light-on-surface">Result</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant">Present the outcome. Quantify impact with measurable metrics, reliability gains, or lessons learned.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works & LoRA Fine-Tuning Explanation -->
+    <section id="how-it-works" class="py-section bg-light-surface-container-low border-b border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md lg:px-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+        <div class="lg:col-span-6 flex flex-col gap-gutter-lg">
+          <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">How STAR-Tune AI Works</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant">Instead of relying on brittle prompt engineering alone, STAR-Tune AI adapts an open-source language model directly on curated STAR interview pairs.</p>
+
+          <ol class="flex flex-col gap-gutter-md">
+            <li class="flex items-start gap-gutter-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+              <span class="w-8 h-8 rounded-full bg-light-primary text-light-on-primary font-mono text-mono-md flex items-center justify-center shrink-0">1</span>
+              <div>
+                <h3 class="font-title text-title-md text-light-on-surface">Curate Instruction-STAR Dataset</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant mt-gutter-xs">Cleaned JSONL conversation pairs mapping interview questions to Situation, Task, Action, and Result responses.</p>
+              </div>
+            </li>
+            <li class="flex items-start gap-gutter-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+              <span class="w-8 h-8 rounded-full bg-light-primary text-light-on-primary font-mono text-mono-md flex items-center justify-center shrink-0">2</span>
+              <div>
+                <h3 class="font-title text-title-md text-light-on-surface">Fine-Tune with PEFT LoRA on Colab</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant mt-gutter-xs">Freeze base weights of Qwen2.5-1.5B-Instruct and train low-rank adapter matrices (r=8, alpha=16).</p>
+              </div>
+            </li>
+            <li class="flex items-start gap-gutter-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+              <span class="w-8 h-8 rounded-full bg-light-primary text-light-on-primary font-mono text-mono-md flex items-center justify-center shrink-0">3</span>
+              <div>
+                <h3 class="font-title text-title-md text-light-on-surface">Evaluate Base vs. Fine-Tuned</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant mt-gutter-xs">Run side-by-side comparisons on identical prompts to verify structure, relevance, and format consistency.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+
+        <div id="lora-finetuning" class="lg:col-span-6 bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+          <div>
+            <span class="font-label text-label-sm text-light-secondary uppercase">Why LoRA Fine-Tuning?</span>
+            <h3 class="font-headline text-headline-md text-light-on-surface mt-gutter-xs">Parameter-Efficient Adaptation</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-sm">
+              Full fine-tuning updates billions of parameters and demands enterprise GPUs. Low-Rank Adaptation (LoRA) injects small, trainable rank-decomposition matrices into attention layers while keeping the base model frozen.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-gutter-md">
+            <div class="p-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant">
+              <p class="font-label text-label-sm text-light-on-surface-variant">Base Model</p>
+              <p class="font-mono text-mono-md text-light-on-surface mt-gutter-xs">Qwen2.5-1.5B-Instruct</p>
+            </div>
+            <div class="p-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant">
+              <p class="font-label text-label-sm text-light-on-surface-variant">Adapter Config</p>
+              <p class="font-mono text-mono-md text-light-on-surface mt-gutter-xs">r=8, alpha=16, p=0.05</p>
+            </div>
+            <div class="p-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant">
+              <p class="font-label text-label-sm text-light-on-surface-variant">Dataset Format</p>
+              <p class="font-mono text-mono-md text-light-on-surface mt-gutter-xs">ChatML JSONL</p>
+            </div>
+            <div class="p-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant">
+              <p class="font-label text-label-sm text-light-on-surface-variant">Inference Stack</p>
+              <p class="font-mono text-mono-md text-light-on-surface mt-gutter-xs">FastAPI + PEFT</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-gutter-sm">
+            <a href="../model-comparison/ModelComparison.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-md hover:opacity-90 transition-opacity">
+              <span>View Model Comparison</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">compare_arrows</span>
+            </a>
+            <a href="../training-studio/TrainingStudio.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors">
+              <span>Open Training Studio</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Technology Stack -->
+    <section id="tech-stack" class="py-section bg-light-surface">
+      <div class="max-w-7xl mx-auto px-gutter-md lg:px-gutter-xl">
+        <div class="text-center max-w-2xl mx-auto mb-gutter-xl">
+          <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">Technical Stack</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs">Built on open-source ML tooling for reproducible academic training and fast inference.</p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md">
+          <div class="p-gutter-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-light-primary text-[20px]" aria-hidden="true">code</span>
+            <span class="font-mono text-mono-md text-light-on-surface">Python 3.11</span>
+          </div>
+          <div class="p-gutter-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-light-primary text-[20px]" aria-hidden="true">hub</span>
+            <span class="font-mono text-mono-md text-light-on-surface">Transformers</span>
+          </div>
+          <div class="p-gutter-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-light-primary text-[20px]" aria-hidden="true">layers</span>
+            <span class="font-mono text-mono-md text-light-on-surface">PEFT (LoRA)</span>
+          </div>
+          <div class="p-gutter-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-light-primary text-[20px]" aria-hidden="true">tune</span>
+            <span class="font-mono text-mono-md text-light-on-surface">TRL SFTTrainer</span>
+          </div>
+          <div class="p-gutter-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-light-primary text-[20px]" aria-hidden="true">memory</span>
+            <span class="font-mono text-mono-md text-light-on-surface">PyTorch</span>
+          </div>
+          <div class="p-gutter-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-light-primary text-[20px]" aria-hidden="true">cloud</span>
+            <span class="font-mono text-mono-md text-light-on-surface">Google Colab</span>
+          </div>
+          <div class="p-gutter-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-light-primary text-[20px]" aria-hidden="true">data_object</span>
+            <span class="font-mono text-mono-md text-light-on-surface">JSONL Dataset</span>
+          </div>
+          <div class="p-gutter-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-light-primary text-[20px]" aria-hidden="true">api</span>
+            <span class="font-mono text-mono-md text-light-on-surface">FastAPI Backend</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-light-on-surface text-light-inverse-on-surface py-gutter-xl border-t border-light-outline-variant">
+    <div class="max-w-7xl mx-auto px-gutter-md lg:px-gutter-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-gutter-lg">
+      <div>
+        <p class="font-headline text-title-md">STAR-Tune AI</p>
+        <p class="font-body text-body-sm opacity-80 mt-gutter-xs">Academic AI/ML LoRA Fine-Tuning Milestone Project • Prepare Smarter. Answer Better.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-gutter-lg">
+        <a href="../overview-dashboard/OverviewDashboard.html" class="font-label text-label-md hover:underline">Dashboard</a>
+        <a href="../dataset-explorer/DatasetExplorer.html" class="font-label text-label-md hover:underline">Dataset</a>
+        <a href="../model-information/ModelInformation.html" class="font-label text-label-md hover:underline">Architecture</a>
+        <a href="#github-repository" class="inline-flex items-center gap-gutter-xs font-label text-label-md hover:underline">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">code</span>
+          <span>GitHub Repository</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+
+
+</body></html>
