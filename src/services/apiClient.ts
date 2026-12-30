@@ -85,9 +85,128 @@ export async function testGroqConnection(
   };
 }
 
+export interface TrainingMetricsDetail {
+  base_model: string;
+  adapter_dir: string;
+  gpu?: string;
+  compute_capability?: string;
+  vram_gb?: number;
+  lora_config?: {
+    r: number;
+    lora_alpha: number;
+    lora_dropout: number;
+    target_modules: string[];
+  };
+  training_config?: {
+    learning_rate: number;
+    epochs: number;
+    per_device_train_batch_size: number;
+    gradient_accumulation_steps: number;
+    max_seq_length: number;
+    bf16: boolean;
+    fp16: boolean;
+    qlora_4bit: boolean;
+    gradient_checkpointing_use_reentrant?: boolean;
+  };
+  dataset?: {
+    source_file: string;
+    train_count: number;
+    validation_count: number;
+    valid_records: number;
+    invalid_records: number;
+  };
+  elapsed_seconds?: number;
+  completed_epochs?: number;
+  final_train_loss?: number;
+  final_eval_loss?: number;
+}
+
+export interface AdapterValidationReport {
+  source_file: string;
+  total_lines: number;
+  non_empty_lines: number;
+  blank_lines: number;
+  valid_records: number;
+  invalid_records: number;
+  malformed_json: number;
+  duplicate_records: number;
+  missing_messages: number;
+  invalid_roles: number;
+  empty_instructions: number;
+  empty_responses: number;
+  star_formatted_records: number;
+  categories?: Record<string, number>;
+  errors: string[];
+  train_count: number;
+  validation_count: number;
+  prompt_leakage_overlap: number;
+}
+
+export interface AdapterFileEntry {
+  name: string;
+  size_bytes: number;
+}
+
+export interface AdapterInfoApiResponse {
+  adapter_available: boolean;
+  config_available: boolean;
+  weights_available: boolean;
+  tokenizer_available: boolean;
+  loss_curve_available?: boolean;
+  runtime?: string;
+  live_inference_supported?: boolean;
+  safetensors?: {
+    valid: boolean;
+    tensorCount: number;
+    dtypes: string[];
+    format: string | null;
+  } | null;
+  adapter_config: {
+    base_model_name_or_path?: string;
+    peft_type?: string;
+    peft_version?: string;
+    r?: number;
+    lora_alpha?: number;
+    lora_dropout?: number;
+    target_modules?: string[];
+    task_type?: string;
+    inference_mode?: boolean;
+  } | null;
+  training_metrics: TrainingMetricsDetail | null;
+  validation_report: AdapterValidationReport | null;
+  files: AdapterFileEntry[];
+}
+
+export interface RecordedComparisonItem {
+  prompt: string;
+  base_model: string;
+  base_response: string;
+  finetuned_response: string;
+  base_star_sections: {
+    situation: boolean;
+    task: boolean;
+    action: boolean;
+    result: boolean;
+  };
+  finetuned_star_sections: {
+    situation: boolean;
+    task: boolean;
+    action: boolean;
+    result: boolean;
+  };
+}
+
+export interface RecordedComparisonApiResponse {
+  available: boolean;
+  source_file: string | null;
+  items: RecordedComparisonItem[];
+}
+
 export interface TrainingStatusApiResponse {
   training_completed: boolean;
   adapter_available: boolean;
+  weights_available?: boolean;
+  loss_curve_available?: boolean;
   adapter_name: string;
   adapter_path: string;
   planned_config: {
@@ -102,15 +221,20 @@ export interface TrainingStatusApiResponse {
     max_seq_length: number;
   };
   completed_config: Record<string, unknown> | null;
+  training_metrics?: TrainingMetricsDetail | null;
+  validation_report?: AdapterValidationReport | null;
   final_train_loss: number | null;
   final_eval_loss: number | null;
   completed_epochs: number | null;
+  elapsed_seconds?: number | null;
   message: string;
 }
 
 export interface TrainingMetricsApiResponse {
   available: boolean;
   source_file: string | null;
+  loss_curve_url?: string | null;
+  training_metrics?: TrainingMetricsDetail | null;
   points: Array<{
     step: number;
     epoch: number;
@@ -173,4 +297,35 @@ export async function fetchDatasetStats(
   const payload = await res.json().catch(() => null);
   if (!res.ok) throw new Error(parseApiErrorMessage(payload, res.status));
   return payload as DatasetStatsApiResponse;
+}
+
+export async function fetchAdapterInfo(
+  settings: Pick<AppSettings, 'groqTransport' | 'customFastApiUrl'>
+): Promise<AdapterInfoApiResponse> {
+  const res = await fetch(buildApiEndpoint(settings, '/adapter/info'), {method: 'GET'});
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(parseApiErrorMessage(payload, res.status));
+  return payload as AdapterInfoApiResponse;
+}
+
+export async function fetchRecordedComparison(
+  settings: Pick<AppSettings, 'groqTransport' | 'customFastApiUrl'>
+): Promise<RecordedComparisonApiResponse> {
+  const res = await fetch(buildApiEndpoint(settings, '/adapter/comparison'), {method: 'GET'});
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(parseApiErrorMessage(payload, res.status));
+  return payload as RecordedComparisonApiResponse;
+}
+
+export async function fetchAdapterValidationReport(
+  settings: Pick<AppSettings, 'groqTransport' | 'customFastApiUrl'>
+): Promise<{available: boolean; source_file: string | null; report: AdapterValidationReport | null}> {
+  const res = await fetch(buildApiEndpoint(settings, '/adapter/validation-report'), {method: 'GET'});
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(parseApiErrorMessage(payload, res.status));
+  return payload as {
+    available: boolean;
+    source_file: string | null;
+    report: AdapterValidationReport | null;
+  };
 }

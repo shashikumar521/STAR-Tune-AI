@@ -6,49 +6,36 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {AppShell} from './components/AppShell';
 import {Toast} from './components/Toast';
+import {DEFAULT_SETTINGS} from './data/defaults';
 import {
-  DEFAULT_SETTINGS,
-  DEFAULT_TRAINING_CONFIG,
-  DEMO_ANSWERS,
-  DEMO_COMPARISON,
-  makeActivity,
-  SAMPLE_DATASET_RECORDS,
-} from './data/defaults';
+  fetchAdapterValidationReport,
+  fetchProvidersStatus,
+  fetchTrainingMetrics,
+  fetchTrainingStatus,
+} from './services/apiClient';
 import {
-  ActivityEvent,
   AppRoute,
   AppSettings,
-  ComparisonRun,
   DatasetRecord,
-  ExternalGroqComparisonRun,
-  ModelProviderId,
   ProvidersStatusResponse,
   StarAnswer,
-  TrainingConfig,
   TrainingRun,
 } from './types';
-import {fetchProvidersStatus} from './services/apiClient';
 import {DatasetExplorerView} from './views/DatasetExplorerView';
 import {GeneratedAnswerView} from './views/GeneratedAnswerView';
 import {InterviewWorkspaceView} from './views/InterviewWorkspaceView';
 import {LandingPageView} from './views/LandingPageView';
 import {ModelComparisonView} from './views/ModelComparisonView';
-import {ModelInfoView} from './views/ModelInfoView';
 import {MyAnswersView} from './views/MyAnswersView';
 import {OverviewDashboardView} from './views/OverviewDashboardView';
 import {SettingsView} from './views/SettingsView';
 import {TrainingStudioView} from './views/TrainingStudioView';
 
 const STORAGE_KEYS = {
-  settings: 'star_tune_settings_v4',
-  savedAnswers: 'star_tune_saved_answers_v1',
-  comparisons: 'star_tune_comparisons_v1',
-  externalComparisons: 'star_tune_external_comparisons_v1',
-  dataset: 'star_tune_dataset_v1',
-  trainingConfig: 'star_tune_training_config_v1',
-  trainingRun: 'star_tune_training_run_v1',
-  activities: 'star_tune_activities_v1',
-  stats: 'star_tune_stats_v1',
+  settings: 'star_tune_settings_v5',
+  savedAnswers: 'star_tune_saved_answers_v2',
+  dataset: 'star_tune_dataset_v2',
+  stats: 'star_tune_stats_v2',
 };
 
 function readJson<T>(key: string, fallback: T): T {
@@ -77,14 +64,8 @@ const VALID_ROUTES: AppRoute[] = [
 function getInitialRoute(): AppRoute {
   if (typeof window === 'undefined') return 'landing';
   const raw = window.location.hash.replace(/^#\/?/, '').trim() as AppRoute;
+  if (raw === 'model-info') return 'training';
   return VALID_ROUTES.includes(raw) ? raw : 'landing';
-}
-
-function normalizeAnswers(raw: StarAnswer[]): StarAnswer[] {
-  return raw.map((item) => ({
-    ...item,
-    provider: item.provider ?? (item.isDemo ? 'demo' : 'custom-lora'),
-  }));
 }
 
 export default function App() {
@@ -94,39 +75,19 @@ export default function App() {
     return {
       ...DEFAULT_SETTINGS,
       ...stored,
-      activeProvider: stored.activeProvider === 'groq' ? 'groq' : 'custom-lora',
+      activeProvider: 'groq',
       groqTransport: stored.groqTransport === 'fastapi' ? 'fastapi' : 'server',
     };
   });
   const [savedAnswers, setSavedAnswers] = useState<StarAnswer[]>(() =>
-    normalizeAnswers(readJson<StarAnswer[]>(STORAGE_KEYS.savedAnswers, DEMO_ANSWERS))
+    readJson<StarAnswer[]>(STORAGE_KEYS.savedAnswers, []).filter((a) => !a.isDemo)
   );
-  const [activeAnswer, setActiveAnswer] = useState<StarAnswer>(DEMO_ANSWERS[0]);
-  const [showEmptyAnswersPreview, setShowEmptyAnswersPreview] = useState(false);
-
-  const [comparisonHistory, setComparisonHistory] = useState<ComparisonRun[]>(() =>
-    readJson<ComparisonRun[]>(STORAGE_KEYS.comparisons, [])
-  );
-  const [externalComparisonHistory, setExternalComparisonHistory] = useState<
-    ExternalGroqComparisonRun[]
-  >(() => readJson<ExternalGroqComparisonRun[]>(STORAGE_KEYS.externalComparisons, []));
-  const [activeComparison, setActiveComparison] = useState<ComparisonRun>(
-    () => comparisonHistory[0] ?? DEMO_COMPARISON
-  );
-
+  const [activeAnswer, setActiveAnswer] = useState<StarAnswer | null>(null);
   const [datasetRecords, setDatasetRecords] = useState<DatasetRecord[]>(() =>
-    readJson<DatasetRecord[]>(STORAGE_KEYS.dataset, SAMPLE_DATASET_RECORDS)
+    readJson<DatasetRecord[]>(STORAGE_KEYS.dataset, []).filter((r) => !r.isSample)
   );
-  const [trainingConfig, setTrainingConfig] = useState<TrainingConfig>(() => ({
-    ...DEFAULT_TRAINING_CONFIG,
-    ...readJson<Partial<TrainingConfig>>(STORAGE_KEYS.trainingConfig, {}),
-  }));
-  const [trainingRun, setTrainingRun] = useState<TrainingRun | null>(() =>
-    readJson<TrainingRun | null>(STORAGE_KEYS.trainingRun, null)
-  );
-  const [activities, setActivities] = useState<ActivityEvent[]>(() =>
-    readJson<ActivityEvent[]>(STORAGE_KEYS.activities, [])
-  );
+  const [datasetTotalCount, setDatasetTotalCount] = useState<number | null>(null);
+  const [trainingRun, setTrainingRun] = useState<TrainingRun | null>(null);
   const [stats, setStats] = useState<{questionsAttempted: number; answersGenerated: number}>(() =>
     readJson(STORAGE_KEYS.stats, {questionsAttempted: 0, answersGenerated: 0})
   );
@@ -158,7 +119,7 @@ export default function App() {
             model: 'Not configured',
             connected: false,
             available: false,
-            model_type: 'Hosted External LLM (General Assistance)',
+            model_type: 'Hosted External LLM',
             configured: false,
             error:
               err instanceof Error
@@ -189,7 +150,53 @@ export default function App() {
     void refreshProviders(false);
   }, [refreshProviders]);
 
-  // Apply light/dark theme to <html>
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      fetchTrainingStatus(settings),
+      fetchTrainingMetrics(settings),
+      fetchAdapterValidationReport(settings),
+    ])
+      .then(([status, metrics, validation]) => {
+        if (cancelled) return;
+        if (validation.available && validation.report) {
+          setDatasetTotalCount(validation.report.valid_records);
+        }
+        if (metrics.available && metrics.points.length > 0) {
+          const m = status.training_metrics;
+          const elapsed = status.elapsed_seconds ?? m?.elapsed_seconds ?? null;
+          const durationLabel =
+            typeof elapsed === 'number'
+              ? `${Math.floor(elapsed / 60)}m ${Math.round(elapsed % 60)}s${m?.gpu ? ` · ${m.gpu}` : ''}`
+              : 'Recorded';
+          setTrainingRun({
+            sourceName: metrics.source_file || './adapter/trainer_state.json',
+            isExample: false,
+            completedEpochs: status.completed_epochs ?? status.planned_config.epochs,
+            totalEpochs: status.planned_config.epochs,
+            finalTrainLoss: status.final_train_loss,
+            finalEvalLoss: status.final_eval_loss,
+            durationLabel,
+            points: metrics.points.map((p) => ({
+              step: p.step,
+              epoch: p.epoch,
+              loss: typeof p.loss === 'number' ? p.loss : undefined,
+              evalLoss: typeof p.eval_loss === 'number' ? p.eval_loss : undefined,
+              learningRate: typeof p.learning_rate === 'number' ? p.learning_rate : undefined,
+            })),
+            importedAt: new Date().toISOString(),
+          });
+        }
+      })
+      .catch(() => {
+        /* leave state untouched when unreachable */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [settings.customFastApiUrl, settings.groqTransport]);
+
+  // Apply light/dark/system theme
   useEffect(() => {
     const root = document.documentElement;
     const applyTheme = () => {
@@ -205,13 +212,13 @@ export default function App() {
     }
   }, [settings.theme]);
 
-  // Apply text size scaling
+  // Apply text size
   useEffect(() => {
     const map = {small: '14.5px', default: '16px', large: '17.5px'};
     document.documentElement.style.fontSize = map[settings.textSize] ?? '16px';
   }, [settings.textSize]);
 
-  // Persist to localStorage
+  // Persist user data
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
@@ -230,54 +237,11 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEYS.comparisons, JSON.stringify(comparisonHistory));
-    } catch {
-      /* ignore */
-    }
-  }, [comparisonHistory]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEYS.externalComparisons,
-        JSON.stringify(externalComparisonHistory)
-      );
-    } catch {
-      /* ignore */
-    }
-  }, [externalComparisonHistory]);
-
-  useEffect(() => {
-    try {
       localStorage.setItem(STORAGE_KEYS.dataset, JSON.stringify(datasetRecords));
     } catch {
       /* ignore */
     }
   }, [datasetRecords]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.trainingConfig, JSON.stringify(trainingConfig));
-    } catch {
-      /* ignore */
-    }
-  }, [trainingConfig]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.trainingRun, JSON.stringify(trainingRun));
-    } catch {
-      /* ignore */
-    }
-  }, [trainingRun]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.activities, JSON.stringify(activities.slice(0, 30)));
-    } catch {
-      /* ignore */
-    }
-  }, [activities]);
 
   useEffect(() => {
     try {
@@ -287,14 +251,6 @@ export default function App() {
     }
   }, [stats]);
 
-  const logActivity = (
-    type: ActivityEvent['type'],
-    title: string,
-    detail: string
-  ) => {
-    setActivities((prev) => [makeActivity(type, title, detail), ...prev].slice(0, 30));
-  };
-
   useEffect(() => {
     const onHashChange = () => setRoute(getInitialRoute());
     window.addEventListener('hashchange', onHashChange);
@@ -302,8 +258,9 @@ export default function App() {
   }, []);
 
   const navigate = (next: AppRoute) => {
-    setRoute(next);
-    const nextHash = next === 'landing' ? '#/' : `#/${next}`;
+    const normalized: AppRoute = next === 'model-info' ? 'training' : next;
+    setRoute(normalized);
+    const nextHash = normalized === 'landing' ? '#/' : `#/${normalized}`;
     if (window.location.hash !== nextHash) {
       window.location.hash = nextHash;
     }
@@ -311,11 +268,9 @@ export default function App() {
   };
 
   const isActiveAnswerSaved = useMemo(
-    () => savedAnswers.some((item) => item.id === activeAnswer.id),
-    [savedAnswers, activeAnswer.id]
+    () => Boolean(activeAnswer && savedAnswers.some((item) => item.id === activeAnswer.id)),
+    [savedAnswers, activeAnswer]
   );
-
-  const nonDemoSavedCount = savedAnswers.filter((a) => !a.isDemo).length;
 
   const handleAnswerGenerated = (answer: StarAnswer) => {
     setActiveAnswer(answer);
@@ -323,33 +278,18 @@ export default function App() {
       questionsAttempted: prev.questionsAttempted + 1,
       answersGenerated: prev.answersGenerated + 1,
     }));
-    logActivity(
-      'generate',
-      answer.provider === 'groq' ? 'Generated via Groq API (External)' : 'Generated via Custom LoRA Model',
-      answer.question
-    );
     navigate('answer');
-    showToast(
-      answer.provider === 'groq'
-        ? 'Generated via Groq API (External)'
-        : 'Generated via Custom LoRA Model'
-    );
-  };
-
-  const handleUpdateProvider = (provider: ModelProviderId) => {
-    setSettings((prev) => ({...prev, activeProvider: provider}));
+    showToast('STAR answer generated via Groq API');
   };
 
   const handleSaveToggle = (answer: StarAnswer) => {
     setSavedAnswers((prev) => {
       const exists = prev.some((item) => item.id === answer.id);
       if (exists) {
-        showToast('Removed from My Answers');
+        showToast('Removed from Saved Answers');
         return prev.filter((item) => item.id !== answer.id);
       }
-      setShowEmptyAnswersPreview(false);
-      logActivity('save', 'Saved STAR answer', answer.question);
-      showToast('Saved to My Answers');
+      showToast('Saved to Saved Answers');
       return [answer, ...prev];
     });
   };
@@ -365,38 +305,14 @@ export default function App() {
     showToast('Deleted answer');
   };
 
-  const handleComparisonComplete = (run: ComparisonRun) => {
-    setActiveComparison(run);
-    setComparisonHistory((prev) => [run, ...prev].slice(0, 20));
-    logActivity('compare', 'Ran Base vs. LoRA comparison', run.prompt);
-    showToast('Official LoRA comparison complete');
-  };
-
-  const handleExternalComparisonComplete = (run: ExternalGroqComparisonRun) => {
-    setExternalComparisonHistory((prev) => [run, ...prev].slice(0, 20));
-    logActivity('compare', 'Ran external Groq comparison', run.prompt);
-    showToast('External Groq run complete');
-  };
-
   const handleImportDataset = (records: DatasetRecord[], filename: string) => {
     setDatasetRecords(records);
-    logActivity('dataset', 'Imported JSONL dataset', `${records.length} records from ${filename}`);
-    showToast(`Imported ${records.length} records from ${filename}`);
-  };
-
-  const handleImportTrainingRun = (run: TrainingRun | null) => {
-    setTrainingRun(run);
-    if (run && !run.isExample) {
-      logActivity('training', 'Imported Colab training log', run.sourceName);
-    }
+    showToast(`Loaded ${records.length} records from ${filename}`);
   };
 
   const handleClearAllHistory = () => {
     setSavedAnswers([]);
-    setComparisonHistory([]);
-    setExternalComparisonHistory([]);
-    setActiveComparison(DEMO_COMPARISON);
-    setActivities([]);
+    setActiveAnswer(null);
     setStats({questionsAttempted: 0, answersGenerated: 0});
     showToast('Cleared all saved answer history');
   };
@@ -404,13 +320,7 @@ export default function App() {
   if (route === 'landing') {
     return (
       <>
-        <LandingPageView
-          onNavigate={navigate}
-          onInspectDemoAnswer={() => {
-            setActiveAnswer(DEMO_ANSWERS[0]);
-            navigate('answer');
-          }}
-        />
+        <LandingPageView onNavigate={navigate} />
         <Toast message={toast} />
       </>
     );
@@ -418,152 +328,52 @@ export default function App() {
 
   const pageMeta: Record<
     Exclude<AppRoute, 'landing'>,
-    {title: string; headerRight?: React.ReactNode; backLink?: {label: string; route: AppRoute}}
+    {title: string; backLink?: {label: string; route: AppRoute}}
   > = {
-    overview: {
-      title: 'Overview',
-      headerRight: (
-        <span
-          className={`hidden sm:inline-flex items-center text-[12px] font-semibold ${
-            providers?.custom_lora.available ? 'text-success' : 'text-warning'
-          }`}
-        >
-          {providers?.custom_lora.available
-            ? 'LoRA Adapter Available'
-            : providers?.groq.available
-              ? 'Groq API Ready (LoRA Pending)'
-              : 'Awaiting Backend Setup'}
-        </span>
-      ),
-    },
-    workspace: {
-      title: 'Interview Workspace',
-      headerRight: (
-        <span
-          className={`hidden sm:inline-flex items-center text-[12px] font-semibold ${
-            settings.activeProvider === 'groq'
-              ? providers?.groq.available
-                ? 'text-accent'
-                : 'text-warning'
-              : providers?.custom_lora.available
-                ? 'text-success'
-                : 'text-warning'
-          }`}
-        >
-          {settings.activeProvider === 'groq'
-            ? providers?.groq.available
-              ? 'Groq API (External)'
-              : 'Groq Not Configured'
-            : providers?.custom_lora.available
-              ? 'Custom LoRA Active'
-              : 'LoRA Adapter Pending'}
-        </span>
-      ),
-    },
+    overview: {title: 'Overview'},
+    workspace: {title: 'Interview Workspace'},
     answer: {
-      title: 'Generated STAR Answer',
-      backLink: {label: 'Back to Workspace', route: 'workspace'},
-      headerRight: activeAnswer.isDemo ? (
-        <span className="text-[12px] font-semibold text-warning">
-          Demo Preview — Not Live Inference
-        </span>
-      ) : activeAnswer.provider === 'groq' ? (
-        <span className="text-[12px] font-semibold text-accent">
-          External Groq API Output
-        </span>
-      ) : (
-        <span className="text-[12px] font-semibold text-success">Custom LoRA Output</span>
-      ),
+      title: 'Generated Answer',
+      backLink: {label: 'Back to Interview Workspace', route: 'workspace'},
     },
-    answers: {
-      title: 'My Answers',
-    },
-    comparison: {
-      title: 'Model Comparison',
-      headerRight: (
-        <span className="hidden sm:inline text-[12px] font-semibold text-ink-muted">
-          {providers?.custom_lora.available
-            ? 'Official Base vs. LoRA Ready'
-            : 'Adapter Pending — External Groq Tab Available'}
-        </span>
-      ),
-    },
-    dataset: {
-      title: 'Dataset Explorer',
-    },
-    training: {
-      title: 'Training Studio',
-      headerRight: (
-        <span
-          className={`hidden sm:inline text-[12px] font-semibold ${
-            trainingRun && !trainingRun.isExample ? 'text-success' : 'text-warning'
-          }`}
-        >
-          {trainingRun
-            ? trainingRun.isExample
-              ? 'Example Run Preview'
-              : 'Colab Log Imported'
-            : 'Training not completed'}
-        </span>
-      ),
-    },
-    'model-info': {
-      title: 'Model Information',
-    },
-    settings: {
-      title: 'Settings',
-      headerRight: (
-        <span className="hidden sm:inline text-[12px] font-semibold text-ink-muted">
-          Providers &amp; Backend Config
-        </span>
-      ),
-    },
+    answers: {title: 'Saved Answers'},
+    comparison: {title: 'Model Comparison'},
+    dataset: {title: 'Dataset Explorer'},
+    training: {title: 'Training Results'},
+    'model-info': {title: 'Training Results'},
+    settings: {title: 'Settings'},
   };
 
-  const meta = pageMeta[route];
+  const effectiveRoute: Exclude<AppRoute, 'landing'> =
+    route === 'answer' && !activeAnswer ? 'workspace' : route === 'model-info' ? 'training' : route;
+  const meta = pageMeta[effectiveRoute];
 
   return (
     <>
       <AppShell
-        route={route}
+        route={effectiveRoute}
         onNavigate={navigate}
         title={meta.title}
-        settings={settings}
-        providers={providers}
-        trainingRun={trainingRun}
-        headerRight={meta.headerRight}
         backLink={meta.backLink}
       >
-        {route === 'overview' && (
+        {effectiveRoute === 'overview' && (
           <OverviewDashboardView
             onNavigate={navigate}
             questionsAttempted={stats.questionsAttempted}
-            answersGenerated={stats.answersGenerated}
-            savedAnswersCount={nonDemoSavedCount}
-            settings={settings}
-            providers={providers}
-            providersLoading={providersLoading}
-            onRefreshProviders={() => void refreshProviders(true)}
-            trainingConfig={trainingConfig}
+            savedAnswersCount={savedAnswers.length}
+            datasetTotalCount={datasetTotalCount}
             trainingRun={trainingRun}
-            datasetRecords={datasetRecords}
-            activities={activities}
+            adapterAvailable={Boolean(providers?.custom_lora.available)}
           />
         )}
-        {route === 'workspace' && (
+        {effectiveRoute === 'workspace' && (
           <InterviewWorkspaceView
             settings={settings}
             providers={providers}
-            onUpdateProvider={handleUpdateProvider}
-            onNavigate={navigate}
-            onViewDemoOutput={() => {
-              setActiveAnswer(DEMO_ANSWERS[0]);
-              navigate('answer');
-            }}
             onAnswerGenerated={handleAnswerGenerated}
           />
         )}
-        {route === 'answer' && (
+        {effectiveRoute === 'answer' && activeAnswer && (
           <GeneratedAnswerView
             answer={activeAnswer}
             isSaved={isActiveAnswerSaved}
@@ -572,11 +382,9 @@ export default function App() {
             onToast={showToast}
           />
         )}
-        {route === 'answers' && (
+        {effectiveRoute === 'answers' && (
           <MyAnswersView
             savedAnswers={savedAnswers}
-            showDemoFallback={showEmptyAnswersPreview}
-            onToggleDemoFallback={() => setShowEmptyAnswersPreview((v) => !v)}
             onOpenAnswer={(ans) => {
               setActiveAnswer(ans);
               navigate('answer');
@@ -587,19 +395,8 @@ export default function App() {
             onToast={showToast}
           />
         )}
-        {route === 'comparison' && (
-          <ModelComparisonView
-            activeComparison={activeComparison}
-            history={comparisonHistory}
-            externalHistory={externalComparisonHistory}
-            settings={settings}
-            providers={providers}
-            onRunComplete={handleComparisonComplete}
-            onExternalRunComplete={handleExternalComparisonComplete}
-            onSelectHistory={(run) => setActiveComparison(run)}
-          />
-        )}
-        {route === 'dataset' && (
+        {effectiveRoute === 'comparison' && <ModelComparisonView settings={settings} />}
+        {effectiveRoute === 'dataset' && (
           <DatasetExplorerView
             records={datasetRecords}
             settings={settings}
@@ -607,26 +404,14 @@ export default function App() {
             onToast={showToast}
           />
         )}
-        {route === 'training' && (
+        {effectiveRoute === 'training' && (
           <TrainingStudioView
-            config={trainingConfig}
             trainingRun={trainingRun}
             settings={settings}
-            onUpdateConfig={setTrainingConfig}
-            onImportTrainingRun={handleImportTrainingRun}
             onToast={showToast}
           />
         )}
-        {route === 'model-info' && (
-          <ModelInfoView
-            settings={settings}
-            providers={providers}
-            providersLoading={providersLoading}
-            onRefreshProviders={() => void refreshProviders(true)}
-            onToast={showToast}
-          />
-        )}
-        {route === 'settings' && (
+        {effectiveRoute === 'settings' && (
           <SettingsView
             settings={settings}
             providers={providers}

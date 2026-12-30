@@ -233,6 +233,72 @@ def training_metrics() -> TrainingMetricsResponse:
     return get_training_metrics()
 
 
+@router.get("/training/loss-curve")
+def training_loss_curve() -> FileResponse:
+    curve_path = settings.resolved_adapter_path / "loss_curve.png"
+    if not curve_path.exists():
+        raise HTTPException(status_code=404, detail="loss_curve.png not found in adapter directory.")
+    return FileResponse(path=str(curve_path), media_type="image/png", filename="loss_curve.png")
+
+
+@router.get("/adapter/comparison")
+def adapter_comparison() -> dict:
+    import json
+
+    comp_path = settings.resolved_adapter_path / "before_after_comparison.json"
+    if not comp_path.exists():
+        return {"available": False, "source_file": None, "items": []}
+    items = json.loads(comp_path.read_text(encoding="utf-8"))
+    return {
+        "available": isinstance(items, list) and len(items) > 0,
+        "source_file": str(comp_path),
+        "items": items if isinstance(items, list) else [],
+    }
+
+
+@router.get("/adapter/validation-report")
+def adapter_validation_report() -> dict:
+    import json
+
+    report_path = settings.resolved_adapter_path / "validation_report.json"
+    if not report_path.exists():
+        return {"available": False, "source_file": None, "report": None}
+    return {
+        "available": True,
+        "source_file": str(report_path),
+        "report": json.loads(report_path.read_text(encoding="utf-8")),
+    }
+
+
+@router.get("/adapter/info")
+def adapter_info() -> dict:
+    import json
+
+    adapter_dir = settings.resolved_adapter_path
+    cfg_path = adapter_dir / "adapter_config.json"
+    metrics_path = adapter_dir / "training_metrics.json"
+    val_path = adapter_dir / "validation_report.json"
+    files = (
+        sorted(
+            [{"name": p.name, "size_bytes": p.stat().st_size} for p in adapter_dir.iterdir() if p.is_file()],
+            key=lambda x: x["name"],
+        )
+        if adapter_dir.exists()
+        else []
+    )
+    return {
+        "adapter_available": model_service.adapter_available,
+        "config_available": cfg_path.exists(),
+        "weights_available": (adapter_dir / "adapter_model.safetensors").exists()
+        or (adapter_dir / "adapter_model.bin").exists(),
+        "tokenizer_available": (adapter_dir / "tokenizer.json").exists(),
+        "adapter_config": json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else None,
+        "training_metrics": json.loads(metrics_path.read_text(encoding="utf-8")) if metrics_path.exists() else None,
+        "validation_report": json.loads(val_path.read_text(encoding="utf-8")) if val_path.exists() else None,
+        "files": files,
+    }
+
+
 @router.get("/notebook/download")
 def download_notebook() -> FileResponse:
     repo_root = Path(__file__).resolve().parents[3]

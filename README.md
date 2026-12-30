@@ -1,177 +1,390 @@
 # STAR-Tune AI
 
-**Prepare Smarter. Answer Better.**
+**Structured STAR interview preparation paired with verified LoRA fine-tuning of `Qwen/Qwen2.5-1.5B-Instruct`.**
 
-STAR-Tune AI is a full-stack interview preparation web application and LLM fine-tuning workbench built around the **STAR methodology** (Situation, Task, Action, Result) and **LoRA (Low-Rank Adaptation)** on `Qwen/Qwen2.5-1.5B-Instruct`.
-
-It separates two distinct model providers:
-
-- **Provider A — Groq API (Optional External Assistant)**: Hosted external LLM accessed strictly server-side through the official Groq API (`https://api.groq.com/openai/v1/chat/completions`) for optional general-purpose interview assistance. Never labeled or reported as custom LoRA fine-tuning output.
-- **Provider B — Custom LoRA Fine-Tuned Model (Primary)**: Local or self-hosted `Qwen/Qwen2.5-1.5B-Instruct` base model paired with your trained PEFT LoRA adapter (`./adapter`) for primary STAR answer generation and academic fine-tuning evaluation.
+- **Repository:** [https://github.com/shashikumar521/STAR-Tune-AI](https://github.com/shashikumar521/STAR-Tune-AI)
 
 ---
 
-## Project Objective
+## 1. Project Overview
 
-Fine-tune an open-source language model (`Qwen/Qwen2.5-1.5B-Instruct`) using parameter-efficient **LoRA** adapters so it produces grounded, structured interview answers organized cleanly into **Situation**, **Task**, **Action**, and **Result** sections.
+STAR-Tune AI is a full-stack interview preparation web application and LoRA fine-tuning project built around the **STAR methodology** (**Situation, Task, Action, Result**). It helps candidates turn raw project or work experience notes into clear, grounded four-part interview responses while documenting an end-to-end parameter-efficient fine-tuning run on **`Qwen/Qwen2.5-1.5B-Instruct`**.
 
-## Key Features
+This project keeps two inference paths strictly separated:
 
-- **Overview Dashboard**: Live session counters, dual **Model Provider Status Panel**, dataset status, fine-tuning status, and activity timeline.
-- **Interview Workspace**: Explicit provider selection (Custom LoRA primary vs. optional Groq API assistant), domain/style controls, validation, and honest error/unavailable states.
-- **Generated STAR Answer View**: Unambiguous provider badge (`Custom LoRA`, `External Groq API`, or `Demo Preview`), Situation/Task/Action/Result panels, copy, save/unsave, TXT export, and printable PDF export.
-- **My Answers Library**: Persistent `localStorage` library with search, filters, sorting, and delete confirmation.
-- **Model Comparison**:
-  - **Official LoRA Comparison**: Compares original `Qwen/Qwen2.5-1.5B-Instruct` base weights vs. trained LoRA adapter on identical prompts and decoding settings (`POST /api/compare`). Returns HTTP `503` honestly until adapter weights are attached.
-  - **External Comparison (Groq API)**: Optional reference tab clearly labeled as external hosted inference.
-- **Dataset Explorer**: Strict line-by-line ChatML `.jsonl` validator (blank lines, malformed JSON, duplicate detection, invalid roles, missing `messages`, empty text, STAR heading coverage), **leakage-free 80/20 train/validation split** grouped by normalized user prompt, downloadable validation report JSON, downloadable split JSONLs, and live backend `/api/dataset/stats` sync.
-- **Training Studio**: Downloadable **`STAR_Tune_AI_LoRA_Training.ipynb`** Google Colab notebook, live backend `/api/training/status` and `/api/training/metrics` sync, manual `trainer_state.json` import, interactive loss curve chart (no fabricated default curves), and planned LoRA hyperparameter snippet generator.
-- **Model Information**: Live Groq + Custom LoRA status panel, base model specification, LoRA rank/alpha/dropout and adapter readiness synced from `/api/training/status`, architecture diagram, methodology, and documentation links.
-- **Settings**: Theme, text size, default domain/style, default provider, optional remote FastAPI backend URL, live connection testing, and history management.
+| Path | Role | Where It Runs |
+| --- | --- | --- |
+| **Groq API (Live Web Workspace)** | Powers real-time STAR answer generation in the web app (`POST /api/groq/generate`). | Express (`server.ts`) or FastAPI (`backend/`), server-side only via `GROQ_API_KEY`. **Never** labeled as LoRA fine-tuning output. |
+| **Custom LoRA Adapter (`backend/adapter/`)** | Academic fine-tuning deliverable trained on Google Colab (Tesla T4 GPU) and evaluated before/after on identical prompts. | Trained weights (`adapter_model.safetensors`, 18.5 MB) and all evaluation artifacts are stored in the repository. Live PEFT inference runs on the Python FastAPI backend (`backend/`), not inside the Node.js AI Studio preview environment. |
 
 ---
 
-## Dataset Format & Source Notice
+## 2. Application Structure (8 Dedicated Pages)
 
-### Expected JSONL Format (one JSON object per line)
+1. **Public Homepage** (`#/`) — Overview, STAR methodology, core features, LoRA summary, tech stack, and GitHub repository link.
+2. **Overview** (`#/overview`) — Real session counts (`Questions attempted`, `Saved answers`), actual dataset size (`200`), verified training completion status, and quick access links.
+3. **Interview Workspace** (`#/workspace`) — Live **Groq API** answer generation with question, experience context, optional technical domain, answer style, loading/error states, and full four-part STAR output view (copy section, copy all, save, regenerate, export TXT, print/PDF).
+4. **Saved Answers** (`#/answers`) — Browser-persisted (`localStorage`) library with search, domain filter, sorting, favourites, open, copy, export, delete, and clean empty state.
+5. **Model Comparison** (`#/comparison`) — Side-by-side display of actual recorded evaluation outputs from `backend/adapter/before_after_comparison.json` comparing base `Qwen/Qwen2.5-1.5B-Instruct` vs. the fine-tuned LoRA adapter on identical prompts.
+6. **Dataset Explorer** (`#/dataset`) — Verified dataset statistics and 8-category distribution from `backend/adapter/validation_report.json`, plus a local ChatML `.jsonl` loader, search, filter, and download tools.
+7. **Training Results** (`#/training`) — Completed Colab training metrics, interactive loss curve from `trainer_state.json`, original `loss_curve.png`, hyperparameter table, notebook download (`STAR_Tune_AI_LoRA_Training.ipynb`), and collapsible **Advanced Technical Details** containing merged Model Information, saved artifact inventory, safetensors tensor count, and PEFT loading code.
+8. **Settings** (`#/settings`) — Theme (`light` / `dark` / `system`), text size, default answer style, history clearing, application info, and collapsed **Advanced Settings** for backend routing and connection testing.
+
+---
+
+## 3. Problem Statement & Objectives
+
+General-purpose language models often invent unverified metrics, bracketed placeholders (e.g., `[Company]`), or generic filler when asked to turn concise candidate notes into interview answers.
+
+**Objectives:**
+
+1. Fine-tune a lightweight open-source model (`Qwen/Qwen2.5-1.5B-Instruct`) with **LoRA** to reliably produce concise, grounded four-part STAR interview answers.
+2. Record real training logs, validation loss, saved adapter weights, and before-vs-after outputs on identical prompts.
+3. Deliver a clean, usable web workspace where candidates can draft, save, and export STAR answers via Groq while transparently inspecting the fine-tuning artifacts.
+
+---
+
+## 4. Base Model & LoRA Fine-Tuning Configuration
+
+All values below are read directly from `backend/adapter/adapter_config.json` and `backend/adapter/training_metrics.json`:
+
+| Parameter | Recorded Value |
+| --- | --- |
+| **Base Model** | `Qwen/Qwen2.5-1.5B-Instruct` |
+| **PEFT Type / Version** | `LORA` (`peft 0.22.0`) |
+| **Task Type** | `CAUSAL_LM` |
+| **LoRA Rank (`r`)** | `8` |
+| **LoRA Alpha (`lora_alpha`)** | `16` |
+| **LoRA Dropout** | `0.05` |
+| **Target Modules** | `q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj` |
+| **Learning Rate** | `0.0002` (`2e-4`) |
+| **Epochs** | `3` (completed `3.0`) |
+| **Per-Device Train Batch Size** | `1` |
+| **Gradient Accumulation Steps** | `8` |
+| **Max Sequence Length** | `1024` |
+| **Precision / Quantization** | `fp16: true`, `bf16: false`, `qlora_4bit: false` |
+| **Gradient Checkpointing** | `gradient_checkpointing_use_reentrant: false` |
+| **Training Hardware** | Google Colab `Tesla T4` (`14.56 GB` VRAM, compute capability `7.5`) |
+
+---
+
+## 5. Dataset Format & Validation Summary
+
+Source file referenced during training: **`star_tune_ai_training_dataset.jsonl`** (ChatML JSONL, one JSON object per line):
 
 ```json
-{"messages":[{"role":"user","content":"Interview question and candidate context"},{"role":"assistant","content":"Situation: ... Task: ... Action: ... Result: ..."}]}
+{
+  "messages": [
+    { "role": "user", "content": "Interview question and candidate context" },
+    { "role": "assistant", "content": "Situation: ... Task: ... Action: ... Result: ..." }
+  ],
+  "category": "AI/ML"
+}
 ```
 
-An optional `category` or `topic` field is preserved if present. Files must be parsed **line by line as JSONL**, never as a single JSON array.
+### Verified Validation Metrics (`backend/adapter/validation_report.json`)
 
-### Dataset Source Notice (Synthetic Educational Examples)
+| Metric | Value |
+| --- | --- |
+| Total / non-empty lines | `200` (`0` blank) |
+| Valid records | `200` |
+| Invalid records | `0` |
+| Malformed JSON lines | `0` |
+| Duplicate records | `0` |
+| Missing `messages` / invalid roles | `0` / `0` |
+| Empty instructions / empty responses | `0` / `0` |
+| STAR-formatted records | `200 / 200` |
+| Train / validation split | `160` train / `40` validation |
+| Prompt leakage overlap | `0` |
 
-The accompanying dataset documentation (`public/assets/aistudio/README_STAR_Tune_Dataset_2a2a9f11.txt`) describes a **200-example synthetic educational dataset** covering AI/ML, software development, project experience, problem solving, teamwork, leadership, behavioural interviews, and adaptability.
+### Category Distribution
 
-> **Important:** Those examples are synthetic educational demonstrations designed to teach response structure and grounding—**not** real candidate testimonials. Replace or supplement them with reviewed, authentic, permissioned examples where possible, and never present synthetic scenarios as personal achievements.
+| Category | Count |
+| --- | --- |
+| AI/ML | 35 |
+| Software Development | 35 |
+| Project Experience | 35 |
+| Problem Solving | 35 |
+| Teamwork | 21 |
+| Behavioural | 17 |
+| Leadership | 14 |
+| Adaptability | 8 |
 
-### Actual Validation Status in This Repository
-
-- No `.jsonl` dataset file is currently stored in `/dataset/` (only `dataset/README.md` is present).
-- `/api/dataset/stats` therefore honestly reports `available: false`, `total_count: 0`.
-- Upload your `.jsonl` file in **Dataset Explorer** (or inside Step 3 of `STAR_Tune_AI_LoRA_Training.ipynb`) to generate the real validation counts, `validation_report.json`, and leakage-free `training_data.jsonl` / `validation_data.jsonl` splits.
+> **Repository note:** The raw `.jsonl` dataset file (`star_tune_ai_training_dataset.jsonl`) is **not** committed to the repository (`dataset/` contains `dataset/README.md`). Users can load a local `.jsonl` file in the **Dataset Explorer** page to search and validate actual records.
 
 ---
 
-## Base Model & LoRA Configuration
+## 6. Actual Training Results
 
-| Parameter | Planned Value | Current Status |
+Source: `backend/adapter/training_metrics.json` and `backend/adapter/trainer_state.json`.
+
+| Metric | Recorded Value |
+| --- | --- |
+| **Status** | Completed (`3.0 / 3` epochs, `60 / 60` optimizer steps) |
+| **Elapsed Time** | `375.86` seconds (`6m 16s`) |
+| **Initial Train Loss (step 1)** | `2.9111` (`mean_token_accuracy: 0.5293`) |
+| **Final Train Loss (step 60)** | `0.4293` (`mean_token_accuracy: 0.8919`) |
+| **Eval Loss — Epoch 1 (step 20)** | `0.7221` (`eval_mean_token_accuracy: 0.8405`) |
+| **Eval Loss — Epoch 2 (step 40)** | `0.5355` (`eval_mean_token_accuracy: 0.8699`) |
+| **Eval Loss — Epoch 3 (step 60)** | `0.4973` (`eval_mean_token_accuracy: 0.8761`) |
+
+### Training & Validation Loss Curve
+
+![STAR-Tune AI Training and Validation Loss Curve](backend/adapter/loss_curve.png)
+
+*Image exported directly from the Google Colab training run (`backend/adapter/loss_curve.png`, `66,449` bytes).*
+
+---
+
+## 7. Saved LoRA Adapter & Artifact Inventory (`backend/adapter/`)
+
+All 11 training and evaluation files are preserved intact in `backend/adapter/`:
+
+| File | Size | Purpose |
 | --- | --- | --- |
-| Base Model | `Qwen/Qwen2.5-1.5B-Instruct` | Selected |
-| LoRA Rank (`r`) | `8` | Planned (in notebook) |
-| LoRA Alpha (`α`) | `16` | Planned (in notebook) |
-| LoRA Dropout | `0.05` | Planned (in notebook) |
-| Target Modules | `q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj` | Planned (in notebook) |
-| Learning Rate | `0.0002` (`2e-4`) | Planned (in notebook) |
-| Epochs | `3` | Planned (in notebook) |
-| Per-Device Batch Size | `2` (>=16 GB VRAM) / `1` (<16 GB VRAM) | Auto-selected in notebook |
-| Gradient Accumulation | `8` | Planned (in notebook) |
-| Max Sequence Length | `1024` | Planned (in notebook) |
-| Precision / QLoRA | BF16/FP16 on GPU; optional 4-bit QLoRA if VRAM < 12 GB | Auto-selected in notebook |
+| `adapter_model.safetensors` | 18,516,064 B (~17.7 MB) | Trained FP16 LoRA adapter weights (`392` tensors matching `Qwen/Qwen2.5-1.5B-Instruct`). |
+| `adapter_config.json` | 1,205 B | PEFT LoRA configuration (`r=8`, `alpha=16`, `dropout=0.05`, 7 target modules). |
+| `tokenizer.json` | 11,421,892 B (~10.9 MB) | Saved tokenizer vocabulary (`151,643` tokens). |
+| `tokenizer_config.json` | 694 B | Tokenizer configuration. |
+| `chat_template.jinja` | 2,507 B | ChatML Jinja prompt template. |
+| `trainer_state.json` | 19,422 B | Full 65-entry Hugging Face Trainer log history. |
+| `training_metrics.json` | 993 B | Run metadata, hardware, hyperparameters, and final losses. |
+| `validation_report.json` | 665 B | Line-by-line dataset quality and split leakage report. |
+| `before_after_comparison.json` | 5,867 B | Recorded base vs. fine-tuned responses on 2 identical prompts. |
+| `loss_curve.png` | 66,449 B | Plotted training and validation loss curve. |
+| `README.md` | 5,218 B | Auto-generated PEFT model card stub from training export. |
 
 ---
 
-## Training Environment & Actual Loss Status
+## 8. Recorded Before-vs-After Evaluation Results
 
-- **Target Training Environment**: Google Colab with a CUDA GPU (recommended: **T4 GPU**, 15 GB VRAM).
-- **Notebook**: `STAR_Tune_AI_LoRA_Training.ipynb` (also downloadable from **Training Studio** via `/api/notebook/download`).
-- **Actual Training Status**: **Not yet executed on GPU.** No trained adapter weights or `trainer_state.json` exist in `./adapter` yet.
-- **Actual Loss Curve**: *Pending Google Colab training run.* No fabricated loss values are shown.
-- **Before vs. After Comparison**: *Pending adapter integration.* `/api/compare` returns HTTP `503` honestly until `./adapter` is attached.
+Source: `backend/adapter/before_after_comparison.json` (run in-memory during Step 9 of `STAR_Tune_AI_LoRA_Training.ipynb` comparing base `Qwen/Qwen2.5-1.5B-Instruct` with the trained LoRA adapter on identical prompts).
+
+### Prompt 1 — Choosing Between Two Technical Approaches
+
+> **Prompt:** How did you handle choosing between two technical approaches?
+>
+> **Candidate context:** The team had to choose between a simple implementation and a more complex architecture. I needed to recommend an approach that matched the project scope. I compared implementation effort, reliability, maintenance, performance needs, and deployment constraints, then explained the trade-offs to the team. The decision was based on project requirements rather than choosing the most complicated technology.
+
+- **Base Model Output (`4/4` STAR headings, 198 words):** Introduces a bracketed placeholder (`[Company]`), refers to a `"flagship product"`, and adds narrative claims not present in the context (e.g., `"budget"`, `"well-received by the team"`, `"overall stability and maintainability"`).
+- **Fine-Tuned LoRA Output (`4/4` STAR headings, 54 words):**
+  > **Situation:** The team had to choose between a simple implementation and a more complex architecture.
+  > **Task:** I needed to recommend an approach that matched the project scope.
+  > **Action:** I compared implementation effort, reliability, maintenance, performance needs, and deployment constraints, then explained the trade-offs to the team.
+  > **Result:** The decision was based on project requirements rather than choosing the most complicated technology.
+
+### Prompt 2 — Improving Application Error Handling
+
+> **Prompt:** What was your role when you were improving application error handling?
+>
+> **Candidate context:** Users could not tell whether a failed operation was caused by invalid input or a service outage. I needed to make failures understandable and recoverable. I added input validation, separated expected errors from unexpected exceptions, displayed actionable messages, and added retry behavior only for suitable transient failures. Users received clearer feedback and the application failed more gracefully.
+
+- **Base Model Output (`4/4` STAR headings, 195 words):** Expands with unsupported claims including `"fewer frustrated users and higher satisfaction rates"` and `"fewer instances of abrupt crashes"`.
+- **Fine-Tuned LoRA Output (`4/4` STAR headings, 53 words):**
+  > **Situation:** Users could not tell whether a failed operation was caused by invalid input or a service outage.
+  > **Task:** I needed to make failures understandable and recoverable.
+  > **Action:** I added input validation, separated expected errors from unexpected exceptions, displayed actionable messages, and added retry behavior only for suitable transient failures.
+  > **Result:** Users received clearer feedback and the application failed more gracefully.
+
+### Honest Evaluation Assessment
+
+- On both recorded prompts, the fine-tuned LoRA adapter produced **concise, strictly grounded** STAR responses with zero invented placeholders or unverified metrics.
+- However, these fine-tuned outputs **closely mirror the wording of the supplied candidate notes** (almost verbatim restructuring rather than polished narrative elaboration), and the evaluation covers only **2 prompts** (`n=2`). Broader testing on unseen, open-ended candidate notes is needed before claiming general narrative improvement.
 
 ---
 
-## Step-by-Step Google Colab Training Instructions
+## 9. Training Notebook & Verification Status
 
-1. Open [Google Colab](https://colab.research.google.com/) and upload **`STAR_Tune_AI_LoRA_Training.ipynb`** (from the repo root or via the **Download Colab Notebook** button in **Training Studio**).
-2. In Colab, select **Runtime → Change runtime type → T4 GPU** (or a larger GPU) and click **Save**.
-3. Run cells from **Step 1 to Step 10** in order:
-   - **Step 1**: Verifies CUDA GPU & VRAM, selects batch size and precision.
-   - **Step 2**: Installs compatible `transformers`, `datasets`, `peft`, `trl`, `accelerate`, `huggingface_hub`, `matplotlib` (and `bitsandbytes` on CUDA).
-   - **Step 3**: Prompts you to upload your `.jsonl` dataset.
-   - **Step 4**: Validates every line, removes duplicates, saves `validation_report.json`, and performs a leakage-free 80/20 split into `training_data.jsonl` and `validation_data.jsonl`.
-   - **Step 5**: Checks `Qwen/Qwen2.5-1.5B-Instruct` accessibility on Hugging Face Hub and prepares chat-template text.
-   - **Step 6**: Loads the base model with memory-efficient settings and attaches LoRA config (`r=8`, `alpha=16`, `dropout=0.05`).
-   - **Step 7**: Runs genuine `SFTTrainer` training with epoch-level validation evaluation and real progress/loss output.
-   - **Step 8**: Saves adapter weights, tokenizer, `trainer_state.json`, `training_metrics.json`, and `loss_curve.png` to `./adapter`.
-   - **Step 9**: Runs genuine before-vs-after inference (adapter disabled vs. adapter enabled) on identical held-out validation prompts and saves `before_after_comparison.json`.
-   - **Step 10**: Packages `./adapter` into **`star_tune_ai_lora_adapter.zip`** and downloads it to your computer.
-4. Unzip `star_tune_ai_lora_adapter.zip` into **`backend/adapter/`** in your local project.
+- **Notebook:** [`STAR_Tune_AI_LoRA_Training.ipynb`](STAR_Tune_AI_LoRA_Training.ipynb) (also downloadable from **Training Results** via `GET /api/notebook/download`).
+- **Standalone Script:** [`notebooks/train_star_lora.py`](notebooks/train_star_lora.py).
+- **Execution evidence note:** The committed `.ipynb` file has cleared cell outputs (`execution_count: null`), while the actual generated training outputs, weights, and evaluation artifacts are committed under `backend/adapter/`.
+- **Adapter reload note:** Step 9 of the notebook evaluates `trainer.model` in-memory immediately after training. An independent fresh-process reload of `backend/adapter/adapter_model.safetensors` with `PeftModel.from_pretrained(...)` has **not** been executed inside this Node.js workspace because PyTorch/`transformers`/`peft` are not installed here.
 
-### Expected Adapter Files (`backend/adapter/`)
+---
 
+## 10. Repository Structure
+
+```text
+STAR-Tune-AI/
+├── backend/
+│   ├── adapter/                          # Actual trained LoRA weights & evaluation evidence (11 files)
+│   │   ├── adapter_config.json
+│   │   ├── adapter_model.safetensors
+│   │   ├── before_after_comparison.json
+│   │   ├── chat_template.jinja
+│   │   ├── loss_curve.png
+│   │   ├── README.md
+│   │   ├── tokenizer.json
+│   │   ├── tokenizer_config.json
+│   │   ├── trainer_state.json
+│   │   ├── training_metrics.json
+│   │   └── validation_report.json
+│   ├── app/                              # Optional Python FastAPI backend (PEFT + Groq)
+│   │   ├── api/routes.py
+│   │   ├── core/config.py
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   └── main.py
+│   └── requirements.txt
+├── dataset/
+│   └── README.md                         # ChatML JSONL format guide (raw .jsonl not committed)
+├── notebooks/
+│   └── train_star_lora.py
+├── src/
+│   ├── assets/images/                    # Landing page visual asset
+│   ├── components/
+│   │   ├── AppShell.tsx
+│   │   ├── BrandLogo.tsx
+│   │   ├── ProviderStatusPanel.tsx
+│   │   └── Toast.tsx
+│   ├── data/defaults.ts
+│   ├── services/apiClient.ts
+│   ├── utils/api.ts
+│   ├── views/
+│   │   ├── DatasetExplorerView.tsx
+│   │   ├── GeneratedAnswerView.tsx
+│   │   ├── InterviewWorkspaceView.tsx
+│   │   ├── LandingPageView.tsx
+│   │   ├── ModelComparisonView.tsx
+│   │   ├── MyAnswersView.tsx
+│   │   ├── OverviewDashboardView.tsx
+│   │   ├── SettingsView.tsx
+│   │   └── TrainingStudioView.tsx        # Renders Training Results + merged Model Info
+│   ├── App.tsx
+│   ├── index.css
+│   ├── main.tsx
+│   └── types.ts
+├── .env.example                          # Secret-free environment template
+├── .gitignore
+├── index.html
+├── metadata.json
+├── package.json
+├── README.md
+├── server.ts                             # Express server (Groq proxy + artifact API + Vite middleware)
+├── STAR_Tune_AI_LoRA_Training.ipynb
+├── tsconfig.json
+└── vite.config.ts
 ```
-backend/adapter/
-├── adapter_config.json
-├── adapter_model.safetensors   # (or adapter_model.bin)
-├── tokenizer.json
-├── tokenizer_config.json
-├── trainer_state.json
-├── training_metrics.json
-├── validation_report.json
-├── before_after_comparison.json
-└── loss_curve.png
-```
 
 ---
 
-## Running Locally & Connecting the Adapter
+## 11. Technology Stack
 
-### Environment Variables
+- **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Lucide Icons, Inter typography.
+- **Web Server / Proxy:** Node.js, Express (`server.ts`).
+- **ML / Fine-Tuning:** `Qwen/Qwen2.5-1.5B-Instruct`, PyTorch (FP16), Hugging Face `transformers`, `peft` (`0.22.0`), `trl` (`SFTTrainer`), `datasets`, Google Colab Tesla T4 GPU.
+- **Optional Python Inference API:** FastAPI, Uvicorn, Pydantic.
+- **Live Generation Provider:** Groq API (server-side proxy).
 
-Copy `.env.example` to `.env` and `backend/.env.example` to `backend/.env` (**never commit secrets**):
+---
+
+## 12. Environment Variables
+
+Copy `.env.example` to `.env` (**never commit real API keys**):
 
 ```env
 GROQ_API_KEY=your_groq_api_key
-GROQ_MODEL=openai/gpt-oss-20b
+GROQ_MODEL=llama-3.3-70b-versatile
+GROQ_BASE_URL=https://api.groq.com/openai/v1
 FINE_TUNED_MODEL_PATH=./adapter
 BASE_MODEL_NAME=Qwen/Qwen2.5-1.5B-Instruct
+ADAPTER_NAME=star-tune-qwen2.5-1.5b-lora
 ```
 
-### Frontend + Express Server (Groq Proxy & UI)
+*(Only non-secret defaults are pre-populated in `.env.example`.)*
+
+---
+
+## 13. Running Locally (Web App + Groq API)
 
 ```bash
 npm install
 npm run dev
 ```
 
-Serves on `http://localhost:3000`. All Groq requests route strictly server-side through `POST /api/groq/generate` and `POST /api/groq/test` using `GROQ_API_KEY` and `GROQ_MODEL`.
+Serves on `http://localhost:3000`. All Groq requests route strictly server-side through `/api/groq/generate` and `/api/groq/test`.
 
-### Python FastAPI Backend (LoRA Inference + Groq API)
+To create a production build:
+
+```bash
+npm run build
+```
+
+---
+
+## 14. Running Live LoRA Inference (Python FastAPI Backend)
+
+Live PEFT inference requires a local or cloud Python environment with PyTorch, `transformers`, and `peft` installed (GPU recommended):
 
 ```bash
 cd backend
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-In the web app under **Settings**, you can optionally switch the backend target to your running FastAPI URL (e.g., `http://localhost:8000`) and click **Refresh Status**.
+Load snippet (also shown inside **Training Results → Advanced technical details**):
 
-### Key API Endpoints
+```python
+from transformers import AutoModelForCausalLM, AutoTokenizer
+from peft import PeftModel
+import torch
 
-- `GET /api/health`
-- `GET /api/providers/status` (`?verify=true` forces live Groq check)
-- `POST /api/groq/test` — Live Groq API connectivity check
-- `POST /api/groq/generate` — Optional hosted Groq API generation
-- `GET /api/model/status` — Base model & LoRA adapter availability
-- `POST /api/generate` — Primary LoRA STAR answer generation (returns HTTP `503` if adapter missing)
-- `POST /api/compare` — Official Base vs. LoRA comparison on identical prompts (returns HTTP `503` if adapter missing)
-- `GET /api/dataset/stats` — Real line-by-line JSONL validation counts from `/dataset/`
-- `GET /api/dataset/examples` — Sample records from `/dataset/`
-- `GET /api/training/status` — Adapter presence, planned LoRA config, and completion state
-- `GET /api/training/metrics` — Real `trainer_state.json` log history points
-- `GET /api/notebook/download` — Downloads `STAR_Tune_AI_LoRA_Training.ipynb`
+base_model_id = "Qwen/Qwen2.5-1.5B-Instruct"
+adapter_path = "./backend/adapter"
+
+tokenizer = AutoTokenizer.from_pretrained(adapter_path)
+base_model = AutoModelForCausalLM.from_pretrained(
+    base_model_id,
+    torch_dtype=torch.float16,
+    device_map="auto",
+)
+model = PeftModel.from_pretrained(base_model, adapter_path)
+model.eval()
+```
 
 ---
 
-## Limitations & Academic Integrity Notes
+## 15. API Endpoints
 
-- **Small Model Size**: A 1.5B-parameter model can hallucinate details absent from candidate notes—always verify factual accuracy before using generated answers in an interview.
-- **Synthetic Training Data**: Synthetic examples teach structure, not personal history; evaluate on authentic permissioned examples for stronger generalization.
-- **Strict Provider Separation**: Hosted Groq API output is optional general-purpose assistance and is **never** presented as fine-tuned LoRA model performance or evaluation results.
-- **Hardware Requirements**: Training `Qwen/Qwen2.5-1.5B-Instruct` requires a CUDA GPU (such as Google Colab T4). This web container runs Node.js + Python 3.11 without PyTorch/CUDA/pip, so training and GPU LoRA inference must execute in Colab or a local GPU environment.
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/health` | Server health, Groq configuration flag, and adapter presence. |
+| `GET` | `/api/providers/status` | Live status for Groq API and Custom LoRA adapter. |
+| `POST` | `/api/groq/test` | Connectivity test against configured Groq API. |
+| `POST` | `/api/groq/generate` | Generates a structured STAR answer via Groq API. |
+| `GET` | `/api/training/status` | Training completion status, hyperparameters, and final losses. |
+| `GET` | `/api/training/metrics` | Full `trainer_state.json` log history points. |
+| `GET` | `/api/training/loss-curve` | Serves `backend/adapter/loss_curve.png` (`image/png`). |
+| `GET` | `/api/adapter/info` | File inventory, `adapter_config.json`, and safetensors header metadata. |
+| `GET` | `/api/adapter/comparison` | Serves recorded `before_after_comparison.json`. |
+| `GET` | `/api/adapter/validation-report` | Serves recorded `validation_report.json`. |
+| `GET` | `/api/notebook/download` | Downloads `STAR_Tune_AI_LoRA_Training.ipynb`. |
+| `POST` | `/api/generate` | Live LoRA generation (FastAPI only; returns HTTP `503` on Node.js). |
+| `POST` | `/api/compare` | Live base vs. LoRA comparison (FastAPI only; returns HTTP `503` on Node.js). |
+
+---
+
+## 16. Known Limitations & Honest Disclosure
+
+1. **No live PEFT inference in AI Studio preview:** The Node.js preview environment has no GPU, no PyTorch, and no `transformers`/`peft`. Live LoRA inference and live `/api/compare` require running the Python FastAPI backend separately.
+2. **Groq vs. LoRA distinction:** Live answers generated in **Interview Workspace** come from the external **Groq API**, not from the fine-tuned `Qwen/Qwen2.5-1.5B-Instruct` LoRA adapter.
+3. **Raw dataset omitted from repo:** `dataset/` contains only documentation; the original 200-record `star_tune_ai_training_dataset.jsonl` file is not committed, though its verified validation report is included.
+4. **Small evaluation sample:** Recorded before/after evaluation covers `2` prompts (`n=2`), and the fine-tuned model closely paraphrases/reformats supplied candidate context.
+5. **Cleared notebook outputs:** `STAR_Tune_AI_LoRA_Training.ipynb` in the repo does not contain inline cell outputs, although all resulting artifacts exist in `backend/adapter/`.
+6. **GitHub synchronization:** Changes made in this workspace must be pushed to GitHub manually by the repository owner if remote sync is not connected.
+
+---
+
+## 17. Academic & Data Integrity
+
+- Training metrics, loss curves, and before/after comparisons are served directly from `backend/adapter/` without fabrication.
+- No hardcoded accuracy percentages or simulated training results appear anywhere in the application UI.
+- Saved answers and session statistics persist locally in browser `localStorage` and are derived solely from real user actions.
+
+---
+
+## 18. License & Credits
+
+Built with open-source tooling including `Qwen/Qwen2.5-1.5B-Instruct`, Hugging Face (`transformers`, `peft`, `trl`, `datasets`), React, Vite, Tailwind CSS, Express, FastAPI, and Groq.

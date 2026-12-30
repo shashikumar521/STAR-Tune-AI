@@ -132,10 +132,10 @@
   --color-code-bg: var(--color-code-bg);
   --color-code-ink: var(--color-code-ink);
 
-  --font-display: "Red Hat Display", system-ui, sans-serif;
-  --font-headline: "Red Hat Display", system-ui, sans-serif;
-  --font-sans: "Instrument Sans", system-ui, sans-serif;
-  --font-body: "Instrument Sans", system-ui, sans-serif;
+  --font-display: "Inter", system-ui, -apple-system, sans-serif;
+  --font-headline: "Inter", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
   --font-mono: "Source Code Pro", ui-monospace, monospace;
 }
 
@@ -143,7 +143,7 @@
   html {
     background-color: var(--color-canvas);
     color: var(--color-ink);
-    font-family: "Instrument Sans", system-ui, sans-serif;
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
     scroll-behavior: smooth;
   }
 
@@ -155,33 +155,26 @@
   }
 }
 
-@keyframes neuralPulse {
-  0%,
-  100% {
-    opacity: 0.45;
-    transform: scale(1);
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
-  50% {
+  to {
     opacity: 1;
-    transform: scale(1.12);
+    transform: translateY(0);
   }
 }
 
-.neural-node {
-  animation: neuralPulse 3.2s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.neural-node-delay {
-  animation: neuralPulse 3.2s ease-in-out 1.2s infinite;
-  transform-box: fill-box;
-  transform-origin: center;
+.page-enter {
+  animation: pageEnter 220ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .neural-node,
-  .neural-node-delay {
+  html {
+    scroll-behavior: auto;
+  }
+  .page-enter {
     animation: none;
   }
 }

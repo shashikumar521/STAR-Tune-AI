@@ -67,9 +67,11 @@ class ModelService:
     @property
     def adapter_available(self) -> bool:
         path = settings.resolved_adapter_path
-        return path.exists() and (
-            (path / "adapter_config.json").exists() or (path / "adapter_model.safetensors").exists()
-        )
+        has_config = (path / "adapter_config.json").exists()
+        has_weights = (path / "adapter_model.safetensors").exists() or (
+            path / "adapter_model.bin"
+        ).exists()
+        return path.exists() and has_config and has_weights
 
     def get_status(self) -> ModelStatusResponse:
         device, cuda_available = _detect_device()
@@ -97,7 +99,14 @@ class ModelService:
         logger.info("Loading base model %s on %s", settings.base_model_name, device)
         try:
             dtype = torch.float16 if cuda_available else torch.float32
-            self._tokenizer = AutoTokenizer.from_pretrained(settings.base_model_name)
+            adapter_path = settings.resolved_adapter_path
+            tokenizer_source = (
+                str(adapter_path)
+                if (adapter_path / "tokenizer.json").exists()
+                and (adapter_path / "tokenizer_config.json").exists()
+                else settings.base_model_name
+            )
+            self._tokenizer = AutoTokenizer.from_pretrained(tokenizer_source)
             self._base_model = AutoModelForCausalLM.from_pretrained(
                 settings.base_model_name,
                 torch_dtype=dtype,

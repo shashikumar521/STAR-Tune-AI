@@ -150,28 +150,142 @@ async function verifyGroqConnection(force = false): Promise<GroqVerificationStat
   }
 }
 
+function inspectSafetensorsHeader(filePath: string): {
+  valid: boolean;
+  tensorCount: number;
+  dtypes: string[];
+  format: string | null;
+} | null {
+  if (!fs.existsSync(filePath)) return null;
+  let fd: number | null = null;
+  try {
+    fd = fs.openSync(filePath, 'r');
+    const lenBuf = Buffer.alloc(8);
+    if (fs.readSync(fd, lenBuf, 0, 8, 0) !== 8) return null;
+    const headerLen = Number(lenBuf.readBigUInt64LE(0));
+    if (!Number.isFinite(headerLen) || headerLen <= 0 || headerLen > 8 * 1024 * 1024) {
+      return null;
+    }
+    const hdrBuf = Buffer.alloc(headerLen);
+    if (fs.readSync(fd, hdrBuf, 0, headerLen, 8) !== headerLen) return null;
+    const header = JSON.parse(hdrBuf.toString('utf8')) as Record<
+      string,
+      {dtype?: string; format?: string}
+    >;
+    const meta = (header.__metadata__ ?? {}) as {format?: string};
+    const keys = Object.keys(header).filter((k) => k !== '__metadata__');
+    const dtypes = Array.from(
+      new Set(keys.map((k) => header[k]?.dtype).filter((d): d is string => Boolean(d)))
+    );
+    return {
+      valid: keys.length > 0,
+      tensorCount: keys.length,
+      dtypes,
+      format: typeof meta.format === 'string' ? meta.format : null,
+    };
+  } catch {
+    return {valid: false, tensorCount: 0, dtypes: [], format: null};
+  } finally {
+    if (fd !== null) {
+      try {
+        fs.closeSync(fd);
+      } catch {
+        /* ignore close error */
+      }
+    }
+  }
+}
+
+function readAdapterJson<T>(adapterDir: string | null, filename: string): T | null {
+  if (!adapterDir) return null;
+  const target = path.join(adapterDir, filename);
+  if (!fs.existsSync(target)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(target, 'utf-8')) as T;
+  } catch {
+    return null;
+  }
+}
+
+function listAdapterFiles(adapterDir: string | null) {
+  if (!adapterDir || !fs.existsSync(adapterDir)) return [];
+  try {
+    return fs
+      .readdirSync(adapterDir, {withFileTypes: true})
+      .filter((entry) => entry.isFile())
+      .map((entry) => {
+        const stat = fs.statSync(path.join(adapterDir, entry.name));
+        return {
+          name: entry.name,
+          size_bytes: stat.size,
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+  } catch {
+    return [];
+  }
+}
+
 function getLoraStatus() {
   const baseModel = (process.env.BASE_MODEL_NAME ?? 'Qwen/Qwen2.5-1.5B-Instruct').trim();
   const configuredPath = (process.env.FINE_TUNED_MODEL_PATH ?? './adapter').trim() || './adapter';
   const resolved = path.resolve(__dirname, 'backend', configuredPath);
   const directResolved = path.resolve(__dirname, configuredPath);
   const candidateDirs = [resolved, directResolved];
-  const foundDir = candidateDirs.find(
-    (dir) =>
-      fs.existsSync(dir) &&
-      (fs.existsSync(path.join(dir, 'adapter_config.json')) ||
-        fs.existsSync(path.join(dir, 'adapter_model.safetensors')))
-  );
-  const trainerStateCandidates = [
-    path.join(resolved, 'trainer_state.json'),
-    path.join(directResolved, 'trainer_state.json'),
-  ];
-  const trainerStatePath = trainerStateCandidates.find((p) => fs.existsSync(p)) ?? null;
+  const adapterDir =
+    candidateDirs.find(
+      (dir) =>
+        fs.existsSync(dir) &&
+        (fs.existsSync(path.join(dir, 'adapter_model.safetensors')) ||
+          fs.existsSync(path.join(dir, 'adapter_model.bin')) ||
+          fs.existsSync(path.join(dir, 'adapter_config.json')))
+    ) ?? null;
+
+  const weightsPath = adapterDir
+    ? ['adapter_model.safetensors', 'adapter_model.bin']
+        .map((name) => path.join(adapterDir, name))
+        .find((p) => fs.existsSync(p)) ?? null
+    : null;
+  const configAvailable = Boolean(adapterDir && fs.existsSync(path.join(adapterDir, 'adapter_config.json')));
+  const weightsAvailable = Boolean(weightsPath);
+  const tokenizerAvailable = Boolean(adapterDir && fs.existsSync(path.join(adapterDir, 'tokenizer.json')));
+  const adapterAvailable = configAvailable && weightsAvailable;
+  const trainerStatePath =
+    adapterDir && fs.existsSync(path.join(adapterDir, 'trainer_state.json'))
+      ? path.join(adapterDir, 'trainer_state.json')
+      : null;
+  const lossCurvePath =
+    adapterDir && fs.existsSync(path.join(adapterDir, 'loss_curve.png'))
+      ? path.join(adapterDir, 'loss_curve.png')
+      : null;
+  const safetensorsInfo =
+    weightsPath && weightsPath.endsWith('.safetensors')
+      ? inspectSafetensorsHeader(weightsPath)
+      : null;
+  const adapterConfig = readAdapterJson<Record<string, unknown>>(adapterDir, 'adapter_config.json');
+  const trainingMetrics = readAdapterJson<Record<string, unknown>>(adapterDir, 'training_metrics.json');
+  const validationReport = readAdapterJson<Record<string, unknown>>(adapterDir, 'validation_report.json');
+  const effectiveBaseModel =
+    typeof adapterConfig?.base_model_name_or_path === 'string' &&
+    adapterConfig.base_model_name_or_path.trim()
+      ? adapterConfig.base_model_name_or_path.trim()
+      : baseModel;
+
   return {
-    baseModel,
+    baseModel: effectiveBaseModel,
     adapterPath: configuredPath,
-    adapterAvailable: Boolean(foundDir),
+    adapterDir,
+    configAvailable,
+    weightsAvailable,
+    tokenizerAvailable,
+    adapterAvailable,
     trainerStatePath,
+    lossCurvePath,
+    safetensorsInfo,
+    adapterConfig,
+    trainingMetrics,
+    validationReport,
+    files: listAdapterFiles(adapterDir),
   };
 }
 
@@ -267,8 +381,12 @@ function buildProvidersPayload(verifyState: GroqVerificationState) {
       adapter_path: lora.adapterPath,
       device: 'Requires Python FastAPI GPU/CPU runtime',
       error: lora.adapterAvailable
-        ? 'Adapter files found on disk, but Python FastAPI + PEFT runtime is required to load weights.'
-        : 'LoRA adapter weights not yet found at configured path. Train in Colab and attach Python FastAPI backend.',
+        ? `Adapter weights verified on disk${
+            lora.safetensorsInfo?.valid ? ` (${lora.safetensorsInfo.tensorCount} tensors, ${lora.safetensorsInfo.dtypes.join('/')})` : ''
+          }, but Python FastAPI + PyTorch/PEFT runtime is required for live inference.`
+        : lora.configAvailable && !lora.weightsAvailable
+          ? 'adapter_config.json found, but adapter_model.safetensors weights are missing.'
+          : 'LoRA adapter weights not yet found at configured path. Train in Colab and attach Python FastAPI backend.',
     },
   };
 }
@@ -287,6 +405,8 @@ app.get('/api/health', async (req, res) => {
     groqModel: groq.modelConfigured ? groq.model : null,
     baseModel: lora.baseModel,
     adapterAvailable: lora.adapterAvailable,
+    weightsAvailable: lora.weightsAvailable,
+    tokenizerAvailable: lora.tokenizerAvailable,
     adapterPath: lora.adapterPath,
     pythonBackendActive: false,
   });
@@ -301,12 +421,14 @@ app.get('/api/model/status', (_req, res) => {
     adapter_name: 'star-tune-qwen2.5-1.5b-lora',
     adapter_path: lora.adapterPath,
     adapter_available: lora.adapterAvailable,
+    weights_available: lora.weightsAvailable,
+    tokenizer_available: lora.tokenizerAvailable,
     adapter_loaded: false,
     device: 'python-fastapi-required',
     cuda_available: false,
     training_completed: lora.adapterAvailable,
     last_error: lora.adapterAvailable
-      ? 'Start the Python FastAPI backend to load PyTorch/PEFT weights.'
+      ? 'Start the Python FastAPI backend (backend/app/main.py) to load PyTorch/PEFT weights.'
       : 'LoRA adapter weights not found at configured FINE_TUNED_MODEL_PATH.',
     groq_configured: groq.configured,
     groq_model: groq.modelConfigured ? groq.model : null,
@@ -339,10 +461,10 @@ app.post('/api/generate', (_req, res) => {
   const lora = getLoraStatus();
   res.status(503).json({
     error: lora.adapterAvailable
-      ? 'LoRA adapter files are present, but PyTorch/PEFT inference requires running the Python FastAPI backend.'
-      : `Custom LoRA adapter not found at '${lora.adapterPath}'. Complete Colab training and connect the Python FastAPI backend, or switch to the optional Groq API provider.`,
+      ? 'LoRA adapter weights (adapter_model.safetensors) are verified on disk, but live PyTorch/PEFT inference requires running the Python FastAPI backend on a PyTorch host.'
+      : `Custom LoRA adapter weights not found at '${lora.adapterPath}'. Complete Colab training and connect the Python FastAPI backend, or switch to the optional Groq API provider.`,
     detail:
-      'Custom LoRA model inference is unavailable on the Node.js preview server. Run the Python FastAPI backend with PyTorch/PEFT to serve fine-tuned weights.',
+      'Custom LoRA model inference is unavailable on the Node.js preview server (no PyTorch/CUDA/PEFT runtime). Run uvicorn app.main:app inside backend/ and configure Settings → FastAPI URL.',
     provider: 'custom-lora',
     retryable: false,
   });
@@ -351,9 +473,9 @@ app.post('/api/generate', (_req, res) => {
 app.post('/api/compare', (_req, res) => {
   const lora = getLoraStatus();
   res.status(503).json({
-    error: `Official Base vs. Fine-Tuned LoRA comparison requires the Python FastAPI backend with adapter weights at '${lora.adapterPath}'. Groq never replaces either model in this evaluation.`,
+    error: `Live Base vs. Fine-Tuned LoRA comparison requires the Python FastAPI backend with adapter weights at '${lora.adapterPath}'. Recorded Colab outputs from before_after_comparison.json are shown separately below.`,
     detail:
-      'Start the Python FastAPI backend (uvicorn app.main:app) with PyTorch/PEFT installed and trained adapter weights attached to run POST /api/compare.',
+      'Start the Python FastAPI backend (uvicorn app.main:app) with PyTorch/PEFT installed and trained adapter weights attached to run live POST /api/compare.',
     provider: 'custom-lora',
     retryable: false,
   });
@@ -361,10 +483,45 @@ app.post('/api/compare', (_req, res) => {
 
 app.get('/api/training/status', (_req, res) => {
   const lora = getLoraStatus();
+  const metrics = lora.trainingMetrics as {
+    elapsed_seconds?: number;
+    completed_epochs?: number;
+    final_train_loss?: number;
+    final_eval_loss?: number;
+    lora_config?: {r?: number; lora_alpha?: number; lora_dropout?: number};
+    training_config?: {
+      learning_rate?: number;
+      epochs?: number;
+      per_device_train_batch_size?: number;
+      gradient_accumulation_steps?: number;
+      max_seq_length?: number;
+    };
+  } | null;
+
+  const effectivePlannedConfig = {
+    ...PLANNED_LORA_CONFIG,
+    base_model: lora.baseModel,
+    lora_rank: metrics?.lora_config?.r ?? PLANNED_LORA_CONFIG.lora_rank,
+    lora_alpha: metrics?.lora_config?.lora_alpha ?? PLANNED_LORA_CONFIG.lora_alpha,
+    lora_dropout: metrics?.lora_config?.lora_dropout ?? PLANNED_LORA_CONFIG.lora_dropout,
+    learning_rate: metrics?.training_config?.learning_rate ?? PLANNED_LORA_CONFIG.learning_rate,
+    epochs: metrics?.training_config?.epochs ?? PLANNED_LORA_CONFIG.epochs,
+    batch_size:
+      typeof metrics?.training_config?.per_device_train_batch_size === 'number'
+        ? `${metrics.training_config.per_device_train_batch_size} (per device)`
+        : PLANNED_LORA_CONFIG.batch_size,
+    gradient_accumulation:
+      metrics?.training_config?.gradient_accumulation_steps ??
+      PLANNED_LORA_CONFIG.gradient_accumulation,
+    max_seq_length: metrics?.training_config?.max_seq_length ?? PLANNED_LORA_CONFIG.max_seq_length,
+  };
+
   if (lora.trainerStatePath) {
     try {
       const state = JSON.parse(fs.readFileSync(lora.trainerStatePath, 'utf-8')) as {
         epoch?: number;
+        global_step?: number;
+        max_steps?: number;
         log_history?: Array<{loss?: number; eval_loss?: number}>;
       };
       const history = Array.isArray(state.log_history) ? state.log_history : [];
@@ -375,14 +532,41 @@ app.get('/api/training/status', (_req, res) => {
       res.json({
         training_completed: true,
         adapter_available: lora.adapterAvailable,
+        weights_available: lora.weightsAvailable,
+        loss_curve_available: Boolean(lora.lossCurvePath),
         adapter_name: 'star-tune-qwen2.5-1.5b-lora',
         adapter_path: lora.adapterPath,
-        planned_config: {...PLANNED_LORA_CONFIG, base_model: lora.baseModel},
-        completed_config: {source: 'trainer_state.json', epochs: state.epoch ?? null},
-        final_train_loss: trainLosses.length ? trainLosses[trainLosses.length - 1] : null,
-        final_eval_loss: evalLosses.length ? evalLosses[evalLosses.length - 1] : null,
-        completed_epochs: typeof state.epoch === 'number' ? state.epoch : null,
-        message: 'Loaded genuine training metadata from trainer_state.json.',
+        planned_config: effectivePlannedConfig,
+        completed_config: {
+          source: metrics ? 'training_metrics.json + trainer_state.json' : 'trainer_state.json',
+          epochs: metrics?.completed_epochs ?? state.epoch ?? null,
+          global_step: state.global_step ?? null,
+          max_steps: state.max_steps ?? null,
+        },
+        training_metrics: lora.trainingMetrics,
+        validation_report: lora.validationReport,
+        final_train_loss:
+          typeof metrics?.final_train_loss === 'number'
+            ? metrics.final_train_loss
+            : trainLosses.length
+              ? trainLosses[trainLosses.length - 1]
+              : null,
+        final_eval_loss:
+          typeof metrics?.final_eval_loss === 'number'
+            ? metrics.final_eval_loss
+            : evalLosses.length
+              ? evalLosses[evalLosses.length - 1]
+              : null,
+        completed_epochs:
+          typeof metrics?.completed_epochs === 'number'
+            ? metrics.completed_epochs
+            : typeof state.epoch === 'number'
+              ? state.epoch
+              : null,
+        elapsed_seconds: typeof metrics?.elapsed_seconds === 'number' ? metrics.elapsed_seconds : null,
+        message: lora.weightsAvailable
+          ? 'Verified real Colab training artifacts and adapter_model.safetensors weights.'
+          : 'Loaded genuine training metadata from trainer_state.json (adapter weights missing).',
       });
       return;
     } catch {
@@ -392,13 +576,18 @@ app.get('/api/training/status', (_req, res) => {
   res.json({
     training_completed: false,
     adapter_available: lora.adapterAvailable,
+    weights_available: lora.weightsAvailable,
+    loss_curve_available: Boolean(lora.lossCurvePath),
     adapter_name: 'star-tune-qwen2.5-1.5b-lora',
     adapter_path: lora.adapterPath,
-    planned_config: {...PLANNED_LORA_CONFIG, base_model: lora.baseModel},
+    planned_config: effectivePlannedConfig,
     completed_config: null,
+    training_metrics: lora.trainingMetrics,
+    validation_report: lora.validationReport,
     final_train_loss: null,
     final_eval_loss: null,
     completed_epochs: null,
+    elapsed_seconds: null,
     message:
       'Training not completed yet. Run notebooks/train_star_lora.py in Google Colab and place trainer_state.json inside FINE_TUNED_MODEL_PATH.',
   });
@@ -417,22 +606,39 @@ app.get('/api/training/metrics', (_req, res) => {
           learning_rate?: number;
         }>;
       };
-      const points = (state.log_history ?? [])
-        .filter((e) => typeof e.loss === 'number' || typeof e.eval_loss === 'number')
-        .map((e) => ({
-          step: Number(e.step ?? 0),
-          epoch: Number(e.epoch ?? 0),
-          loss: typeof e.loss === 'number' ? e.loss : null,
-          eval_loss: typeof e.eval_loss === 'number' ? e.eval_loss : null,
-          learning_rate: typeof e.learning_rate === 'number' ? e.learning_rate : null,
-        }));
+      const byStep = new Map<
+        number,
+        {
+          step: number;
+          epoch: number;
+          loss: number | null;
+          eval_loss: number | null;
+          learning_rate: number | null;
+        }
+      >();
+      (state.log_history ?? []).forEach((e) => {
+        if (typeof e.loss !== 'number' && typeof e.eval_loss !== 'number') return;
+        const step = Number(e.step ?? 0);
+        const prev = byStep.get(step);
+        byStep.set(step, {
+          step,
+          epoch: typeof e.epoch === 'number' ? e.epoch : prev?.epoch ?? 0,
+          loss: typeof e.loss === 'number' ? e.loss : prev?.loss ?? null,
+          eval_loss: typeof e.eval_loss === 'number' ? e.eval_loss : prev?.eval_loss ?? null,
+          learning_rate:
+            typeof e.learning_rate === 'number' ? e.learning_rate : prev?.learning_rate ?? null,
+        });
+      });
+      const points = Array.from(byStep.values()).sort((a, b) => a.step - b.step);
       res.json({
         available: points.length > 0,
         source_file: lora.trainerStatePath,
+        loss_curve_url: lora.lossCurvePath ? '/api/training/loss-curve' : null,
+        training_metrics: lora.trainingMetrics,
         points,
         message:
           points.length > 0
-            ? `Loaded ${points.length} genuine log entries from trainer_state.json.`
+            ? `Loaded ${points.length} genuine log checkpoints from trainer_state.json.`
             : 'trainer_state.json was found but contained no loss metrics.',
       });
       return;
@@ -443,8 +649,60 @@ app.get('/api/training/metrics', (_req, res) => {
   res.json({
     available: false,
     source_file: null,
+    loss_curve_url: lora.lossCurvePath ? '/api/training/loss-curve' : null,
+    training_metrics: lora.trainingMetrics,
     points: [],
     message: 'No genuine trainer_state.json found yet. Import your Colab log inside Training Studio.',
+  });
+});
+
+app.get('/api/training/loss-curve', (_req, res) => {
+  const lora = getLoraStatus();
+  if (!lora.lossCurvePath) {
+    res.status(404).json({error: 'loss_curve.png not found in adapter directory.'});
+    return;
+  }
+  res.setHeader('Content-Type', 'image/png');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.sendFile(lora.lossCurvePath);
+});
+
+app.get('/api/adapter/comparison', (_req, res) => {
+  const lora = getLoraStatus();
+  const items = readAdapterJson<unknown[]>(lora.adapterDir, 'before_after_comparison.json');
+  const compPath = lora.adapterDir ? path.join(lora.adapterDir, 'before_after_comparison.json') : null;
+  res.json({
+    available: Array.isArray(items) && items.length > 0,
+    source_file: compPath && fs.existsSync(compPath) ? compPath : null,
+    items: Array.isArray(items) ? items : [],
+  });
+});
+
+app.get('/api/adapter/validation-report', (_req, res) => {
+  const lora = getLoraStatus();
+  const reportPath = lora.adapterDir ? path.join(lora.adapterDir, 'validation_report.json') : null;
+  res.json({
+    available: Boolean(lora.validationReport),
+    source_file: reportPath && fs.existsSync(reportPath) ? reportPath : null,
+    report: lora.validationReport,
+  });
+});
+
+app.get('/api/adapter/info', (_req, res) => {
+  const lora = getLoraStatus();
+  res.json({
+    adapter_available: lora.adapterAvailable,
+    config_available: lora.configAvailable,
+    weights_available: lora.weightsAvailable,
+    tokenizer_available: lora.tokenizerAvailable,
+    loss_curve_available: Boolean(lora.lossCurvePath),
+    runtime: 'node-preview-no-pytorch',
+    live_inference_supported: false,
+    safetensors: lora.safetensorsInfo,
+    adapter_config: lora.adapterConfig,
+    training_metrics: lora.trainingMetrics,
+    validation_report: lora.validationReport,
+    files: lora.files,
   });
 });
 

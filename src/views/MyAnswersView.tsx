@@ -1,16 +1,10 @@
 import {Bookmark, Copy, Download, Search, Star, Trash2} from 'lucide-react';
 import {useMemo, useState} from 'react';
-import {
-  copyToClipboard,
-  downloadTextFile,
-  formatAnswerPlainText,
-} from '../data/defaults';
+import {copyToClipboard, downloadTextFile, formatAnswerPlainText} from '../data/defaults';
 import {AppRoute, StarAnswer} from '../types';
 
 interface MyAnswersViewProps {
   savedAnswers: StarAnswer[];
-  showDemoFallback: boolean;
-  onToggleDemoFallback: () => void;
   onOpenAnswer: (answer: StarAnswer) => void;
   onToggleFavorite: (id: string) => void;
   onDeleteAnswer: (id: string) => void;
@@ -20,8 +14,6 @@ interface MyAnswersViewProps {
 
 export function MyAnswersView({
   savedAnswers,
-  showDemoFallback,
-  onToggleDemoFallback,
   onOpenAnswer,
   onToggleFavorite,
   onDeleteAnswer,
@@ -32,11 +24,9 @@ export function MyAnswersView({
   const [domainFilter, setDomainFilter] = useState('All Domains');
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'favorites'>('newest');
 
-  const sourceList = showDemoFallback ? [] : savedAnswers;
-
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = sourceList.filter((item) => {
+    const list = savedAnswers.filter((item) => {
       const matchesDomain =
         domainFilter === 'All Domains' ||
         item.domain.toLowerCase().includes(domainFilter.toLowerCase());
@@ -50,46 +40,27 @@ export function MyAnswersView({
     });
 
     return [...list].sort((a, b) => {
-      if (sortBy === 'favorites') {
-        if (a.favorite !== b.favorite) return a.favorite ? -1 : 1;
+      if (sortBy === 'favorites' && a.favorite !== b.favorite) {
+        return a.favorite ? -1 : 1;
       }
       const ta = new Date(a.createdAt).getTime();
       const tb = new Date(b.createdAt).getTime();
       return sortBy === 'oldest' ? ta - tb : tb - ta;
     });
-  }, [sourceList, search, domainFilter, sortBy]);
-
-  const hasDemoItems = savedAnswers.some((a) => a.isDemo);
+  }, [savedAnswers, search, domainFilter, sortBy]);
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-headline text-[26px] lg:text-[34px] font-bold tracking-[-0.02em] text-ink">
-            My Saved Answers
-          </h1>
-          <p className="text-[14px] text-ink-muted mt-1">
-            Search, filter, favourite, and export your structured STAR interview responses.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3 self-start md:self-auto">
-          {hasDemoItems && !showDemoFallback && (
-            <span className="text-[12px] font-semibold text-warning">
-              Demo Samples Included Below
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={onToggleDemoFallback}
-            className="px-3.5 py-1.5 rounded-lg border border-line bg-card text-[12px] font-semibold text-ink hover:bg-subtle transition-colors cursor-pointer whitespace-nowrap"
-          >
-            {showDemoFallback ? 'Show Saved Answers' : 'Toggle Empty State'}
-          </button>
-        </div>
+      <div>
+        <h1 className="text-[28px] lg:text-[32px] font-bold tracking-[-0.02em] text-ink">
+          Saved Answers
+        </h1>
+        <p className="text-[14px] text-ink-muted mt-1">
+          Search, filter, copy, export, or delete your saved STAR interview responses.
+        </p>
       </div>
 
-      {/* Search & Filter */}
-      <div className="bg-card border border-line rounded-xl p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+      <div className="bg-card border border-line rounded-xl p-4 shadow-xs grid grid-cols-1 md:grid-cols-12 gap-3">
         <div className="md:col-span-6 relative flex items-center">
           <Search
             className="w-4 h-4 text-ink-muted absolute left-3.5 pointer-events-none"
@@ -99,18 +70,18 @@ export function MyAnswersView({
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search saved answers by question or keyword..."
-            className="w-full rounded-lg border border-line bg-canvas pl-10 pr-4 py-2 text-[14px] text-ink placeholder:text-ink-muted/70 focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none"
+            placeholder="Search saved answers..."
+            className="w-full rounded-lg border border-line bg-canvas pl-10 pr-4 py-2 text-[14px] text-ink placeholder:text-ink-muted/65 focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none"
           />
         </div>
         <div className="md:col-span-3">
           <select
-            aria-label="Filter by technical domain"
+            aria-label="Filter by domain"
             value={domainFilter}
             onChange={(e) => setDomainFilter(e.target.value)}
             className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2 text-[14px] text-ink focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none"
           >
-            <option value="All Domains">All Domains</option>
+            <option value="All Domains">All domains</option>
             <option value="AI">AI / Machine Learning</option>
             <option value="Software">Software Development</option>
             <option value="Data">Data Science</option>
@@ -134,37 +105,38 @@ export function MyAnswersView({
 
       {filtered.length === 0 ? (
         <section className="bg-card border border-dashed border-line rounded-xl py-14 px-6 text-center flex flex-col items-center gap-3">
-          <div className="w-12 h-12 rounded-full bg-container flex items-center justify-center text-brand">
-            <Bookmark className="w-6 h-6" aria-hidden="true" />
+          <div className="w-11 h-11 rounded-full bg-container flex items-center justify-center text-brand">
+            <Bookmark className="w-5 h-5" aria-hidden="true" />
           </div>
-          <h2 className="text-[20px] font-semibold text-ink">
-            {sourceList.length === 0 ? 'No saved answers yet' : 'No matching answers found'}
+          <h2 className="text-[18px] font-semibold text-ink">
+            {savedAnswers.length === 0 ? 'No saved answers yet' : 'No matching answers'}
           </h2>
           <p className="text-[14px] text-ink-muted max-w-md">
-            {sourceList.length === 0
-              ? 'Generate a structured STAR answer in the Interview Workspace and save it to build your personal interview library.'
-              : 'Try adjusting your search query or domain filter.'}
+            {savedAnswers.length === 0
+              ? 'Generate an answer in the Interview Workspace and click Save to keep it here for interview practice.'
+              : 'Adjust your search query or domain filter to view saved answers.'}
           </p>
-          <button
-            type="button"
-            onClick={() => onNavigate('workspace')}
-            className="mt-2 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand text-on-brand text-[14px] font-semibold hover:bg-brand-container transition-colors cursor-pointer"
-          >
-            <span>Go to Interview Workspace</span>
-          </button>
+          {savedAnswers.length === 0 && (
+            <button
+              type="button"
+              onClick={() => onNavigate('workspace')}
+              className="mt-2 inline-flex items-center px-4 py-2 rounded-lg bg-brand text-on-brand text-[14px] font-medium hover:bg-brand-container transition-colors cursor-pointer"
+            >
+              Go to Interview Workspace
+            </button>
+          )}
         </section>
       ) : (
-        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filtered.map((item) => (
             <article
               key={item.id}
-              className="bg-card border border-line rounded-xl p-6 shadow-sm flex flex-col justify-between gap-4"
+              className="bg-card border border-line rounded-xl p-5 shadow-xs flex flex-col justify-between gap-4"
             >
               <div>
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="text-[12px] font-semibold text-ink-muted truncate">
+                <div className="flex items-center justify-between gap-2 mb-2.5">
+                  <span className="text-[12px] font-medium text-ink-muted truncate">
                     {item.domain}
-                    {item.isDemo ? ' · Demo' : ''}
                   </span>
                   <button
                     type="button"
@@ -175,16 +147,16 @@ export function MyAnswersView({
                     }`}
                   >
                     <Star
-                      className="w-[18px] h-[18px]"
+                      className="w-4 h-4"
                       fill={item.favorite ? 'currentColor' : 'none'}
                     />
                   </button>
                 </div>
-                <h2 className="text-[16px] font-semibold text-ink leading-snug">
+                <h2 className="text-[15px] font-semibold text-ink leading-snug">
                   {item.question}
                 </h2>
                 <p className="text-[13px] text-ink-muted mt-2 line-clamp-3">
-                  Situation: {item.situation}
+                  {item.situation}
                 </p>
               </div>
 
@@ -192,9 +164,9 @@ export function MyAnswersView({
                 <button
                   type="button"
                   onClick={() => onOpenAnswer(item)}
-                  className="text-[13px] font-semibold text-brand hover:underline cursor-pointer"
+                  className="text-[13px] font-medium text-brand hover:underline cursor-pointer"
                 >
-                  Open Answer
+                  Open
                 </button>
                 <div className="flex items-center gap-1">
                   <button
@@ -202,7 +174,7 @@ export function MyAnswersView({
                     aria-label="Copy answer"
                     onClick={async () => {
                       const ok = await copyToClipboard(formatAnswerPlainText(item));
-                      onToast(ok ? 'Copied answer to clipboard' : 'Could not access clipboard');
+                      onToast(ok ? 'Copied answer' : 'Could not access clipboard');
                     }}
                     className="p-1.5 rounded-lg hover:bg-subtle text-ink-muted hover:text-ink cursor-pointer"
                   >

@@ -4,8 +4,9 @@ interface BrandLogoProps {
 }
 
 export function BrandLogo({size = 32, variant = 'light'}: BrandLogoProps) {
-  const rectFill = variant === 'dark' ? '#3730A3' : '#1F108E';
-  const starFill = variant === 'dark' ? '#1F108E' : '#3730A3';
+  const bg = variant === 'dark' ? '#312E81' : '#1E1B4B';
+  const stroke = variant === 'dark' ? '#C7D2FE' : '#E0E7FF';
+  const accent = variant === 'dark' ? '#A5B4FC' : '#818CF8';
 
   return (
     <svg
@@ -16,18 +17,19 @@ export function BrandLogo({size = 32, variant = 'light'}: BrandLogoProps) {
       aria-hidden="true"
       className="shrink-0"
     >
-      <rect width="36" height="36" rx="8" fill={rectFill} />
+      <rect width="36" height="36" rx="9" fill={bg} />
       <path
-        d="M18 6L20.8 15.2L30 18L20.8 20.8L18 30L15.2 20.8L6 18L15.2 15.2L18 6Z"
-        stroke="#C3C0FF"
-        strokeWidth="1.75"
-        fill={starFill}
+        d="M18 7L20.6 15.4L29 18L20.6 20.6L18 29L15.4 20.6L7 18L15.4 15.4L18 7Z"
+        stroke={stroke}
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+        fill="none"
       />
-      <circle cx="18" cy="6" r="2.1" fill="#FFFFFF" />
-      <circle cx="30" cy="18" r="2.1" fill="#FFFFFF" />
-      <circle cx="18" cy="30" r="2.1" fill="#FFFFFF" />
-      <circle cx="6" cy="18" r="2.1" fill="#FFFFFF" />
-      {variant === 'light' && <circle cx="18" cy="18" r="2.4" fill="#D3BBFF" />}
+      <circle cx="18" cy="18" r="2.6" fill={accent} />
+      <circle cx="18" cy="7" r="1.5" fill="#FFFFFF" />
+      <circle cx="29" cy="18" r="1.5" fill="#FFFFFF" />
+      <circle cx="18" cy="29" r="1.5" fill="#FFFFFF" />
+      <circle cx="7" cy="18" r="1.5" fill="#FFFFFF" />
     </svg>
   );
 }

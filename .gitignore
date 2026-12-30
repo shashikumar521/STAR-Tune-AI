@@ -1,8 +1,35 @@
+# Dependencies
 node_modules/
+
+# Production build outputs
 build/
 dist/
 coverage/
-.DS_Store
-*.log
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Environment variables and secrets
+.env
 .env*
 !.env.example
+!backend/.env.example
+*.pem
+*.key
+
+# Temporary, log, and OS files
+*.log
+*.tmp
+*.swp
+*.swo
+.cache/
+.DS_Store
+Thumbs.db

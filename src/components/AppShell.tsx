@@ -6,23 +6,19 @@ import {
   GitCompareArrows,
   Globe,
   LayoutDashboard,
+  LineChart,
   Menu,
-  Network,
   Settings,
-  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import {ReactNode, useState} from 'react';
-import {AppRoute, AppSettings, ProvidersStatusResponse, TrainingRun} from '../types';
+import {AppRoute} from '../types';
 import {BrandLogo} from './BrandLogo';
 
 interface AppShellProps {
   route: AppRoute;
   onNavigate: (route: AppRoute) => void;
   title: string;
-  settings: AppSettings;
-  providers: ProvidersStatusResponse | null;
-  trainingRun: TrainingRun | null;
   children: ReactNode;
   headerRight?: ReactNode;
   backLink?: {label: string; route: AppRoute};
@@ -36,7 +32,7 @@ const NAV_ITEMS: Array<{
 }> = [
   {route: 'overview', label: 'Overview', shortLabel: 'Overview', icon: LayoutDashboard},
   {route: 'workspace', label: 'Interview Workspace', shortLabel: 'Workspace', icon: FileEdit},
-  {route: 'answers', label: 'My Answers', shortLabel: 'Answers', icon: BookmarkCheck},
+  {route: 'answers', label: 'Saved Answers', shortLabel: 'Saved', icon: BookmarkCheck},
   {
     route: 'comparison',
     label: 'Model Comparison',
@@ -44,13 +40,7 @@ const NAV_ITEMS: Array<{
     icon: GitCompareArrows,
   },
   {route: 'dataset', label: 'Dataset Explorer', shortLabel: 'Dataset', icon: Database},
-  {
-    route: 'training',
-    label: 'Training Studio',
-    shortLabel: 'Training',
-    icon: SlidersHorizontal,
-  },
-  {route: 'model-info', label: 'Model Information', shortLabel: 'Model', icon: Network},
+  {route: 'training', label: 'Training Results', shortLabel: 'Training', icon: LineChart},
   {route: 'settings', label: 'Settings', shortLabel: 'Settings', icon: Settings},
 ];
 
@@ -58,44 +48,14 @@ export function AppShell({
   route,
   onNavigate,
   title,
-  settings,
-  providers,
-  trainingRun,
   children,
   headerRight,
   backLink,
 }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const activeNavRoute: AppRoute = route === 'answer' ? 'workspace' : route;
-
-  const sidebarStatusLabel =
-    route === 'dataset'
-      ? {heading: 'Dataset Format', value: 'ChatML JSONL'}
-      : route === 'training'
-        ? {
-            heading: 'Colab Training Status',
-            value: trainingRun
-              ? trainingRun.isExample
-                ? 'Example run preview'
-                : `${trainingRun.completedEpochs}/${trainingRun.totalEpochs} epochs imported`
-              : 'Training not completed',
-          }
-        : route === 'model-info'
-          ? {heading: 'Base Architecture', value: 'Qwen2.5-1.5B-Instruct'}
-          : settings.activeProvider === 'groq'
-            ? {
-                heading: 'Groq API (External)',
-                value: providers?.groq.available
-                  ? providers.groq.model
-                  : 'Not configured',
-              }
-            : {
-                heading: 'Custom LoRA Model',
-                value: providers?.custom_lora.available
-                  ? 'Adapter available'
-                  : 'Adapter pending',
-              };
+  const activeNavRoute: AppRoute =
+    route === 'answer' ? 'workspace' : route === 'model-info' ? 'training' : route;
 
   const handleSelect = (target: AppRoute) => {
     setDrawerOpen(false);
@@ -105,25 +65,20 @@ export function AppShell({
   return (
     <div className="min-h-screen flex bg-canvas text-ink">
       {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-sidebar text-sidebar-ink min-h-screen justify-between border-r border-sidebar-border sticky top-0 h-screen">
+      <aside className="hidden lg:flex lg:flex-col lg:w-60 lg:shrink-0 bg-sidebar text-sidebar-ink min-h-screen justify-between border-r border-sidebar-border sticky top-0 h-screen">
         <div className="flex flex-col min-h-0 overflow-y-auto">
           <button
             type="button"
             onClick={() => handleSelect('landing')}
-            className="flex items-center gap-3 px-6 h-16 border-b border-sidebar-border text-left hover:bg-sidebar-surface/60 transition-colors cursor-pointer shrink-0"
+            className="flex items-center gap-3 px-5 h-16 border-b border-sidebar-border text-left hover:bg-sidebar-surface/60 transition-colors cursor-pointer shrink-0"
           >
-            <BrandLogo size={30} variant="dark" />
-            <div className="flex flex-col min-w-0">
-              <span className="font-headline text-[16px] font-bold leading-tight tracking-tight truncate">
-                STAR-Tune AI
-              </span>
-              <span className="text-[12px] opacity-75 leading-tight truncate">
-                LoRA Interview Studio
-              </span>
-            </div>
+            <BrandLogo size={28} variant="dark" />
+            <span className="text-[15px] font-semibold tracking-[-0.01em] truncate">
+              STAR-Tune AI
+            </span>
           </button>
 
-          <nav aria-label="Main navigation" className="p-4 flex flex-col gap-1">
+          <nav aria-label="Main navigation" className="p-3 flex flex-col gap-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const isActive = activeNavRoute === item.route;
@@ -133,10 +88,10 @@ export function AppShell({
                   type="button"
                   onClick={() => handleSelect(item.route)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-[14px] font-semibold transition-colors cursor-pointer whitespace-nowrap text-left ${
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[14px] font-medium transition-colors cursor-pointer whitespace-nowrap text-left ${
                     isActive
                       ? 'bg-brand-container text-on-brand-container'
-                      : 'text-sidebar-ink/90 hover:bg-sidebar-surface hover:text-sidebar-ink'
+                      : 'text-sidebar-ink/85 hover:bg-sidebar-surface hover:text-sidebar-ink'
                   }`}
                 >
                   <Icon className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
@@ -147,18 +102,14 @@ export function AppShell({
           </nav>
         </div>
 
-        <div className="p-4 border-t border-sidebar-border flex flex-col gap-3 shrink-0">
-          <div className="px-4 py-2.5 rounded-lg bg-sidebar-surface">
-            <p className="text-[11px] font-semibold opacity-70">{sidebarStatusLabel.heading}</p>
-            <p className="font-mono text-[12px] mt-1 truncate">{sidebarStatusLabel.value}</p>
-          </div>
+        <div className="p-3 border-t border-sidebar-border shrink-0">
           <button
             type="button"
             onClick={() => handleSelect('landing')}
-            className="flex items-center gap-2 px-4 py-1.5 text-[12px] font-semibold opacity-80 hover:opacity-100 transition-opacity cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-lg text-[13px] font-medium text-sidebar-ink/80 hover:bg-sidebar-surface hover:text-sidebar-ink transition-colors cursor-pointer"
           >
             <Globe className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Public Landing Page</span>
+            <span>Public Homepage</span>
           </button>
         </div>
       </aside>
@@ -175,8 +126,8 @@ export function AppShell({
             <div>
               <div className="flex items-center justify-between pb-4 border-b border-sidebar-border">
                 <div className="flex items-center gap-2.5">
-                  <BrandLogo size={28} variant="dark" />
-                  <span className="font-headline text-[16px] font-bold">STAR-Tune AI</span>
+                  <BrandLogo size={26} variant="dark" />
+                  <span className="text-[15px] font-semibold">STAR-Tune AI</span>
                 </div>
                 <button
                   type="button"
@@ -197,10 +148,10 @@ export function AppShell({
                       type="button"
                       onClick={() => handleSelect(item.route)}
                       aria-current={isActive ? 'page' : undefined}
-                      className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-[14px] font-semibold transition-colors cursor-pointer text-left ${
+                      className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[14px] font-medium transition-colors cursor-pointer text-left ${
                         isActive
                           ? 'bg-brand-container text-on-brand-container'
-                          : 'hover:bg-sidebar-surface'
+                          : 'text-sidebar-ink/85 hover:bg-sidebar-surface'
                       }`}
                     >
                       <Icon className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
@@ -213,18 +164,18 @@ export function AppShell({
             <button
               type="button"
               onClick={() => handleSelect('landing')}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-sidebar-surface text-[13px] font-semibold cursor-pointer"
+              className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-sidebar-surface text-[13px] font-medium cursor-pointer"
             >
               <Globe className="w-4 h-4" aria-hidden="true" />
-              <span>Public Landing Page</span>
+              <span>Public Homepage</span>
             </button>
           </aside>
         </div>
       )}
 
-      {/* Main Area */}
+      {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
-        <header className="sticky top-0 z-20 h-16 bg-card border-b border-line px-4 lg:px-8 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 h-16 bg-card/95 backdrop-blur-sm border-b border-line px-4 lg:px-8 flex items-center justify-between gap-4 no-print">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -238,32 +189,22 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => onNavigate(backLink.route)}
-                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand hover:underline cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 text-[14px] font-medium text-brand hover:underline cursor-pointer whitespace-nowrap"
               >
                 <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                 <span>{backLink.label}</span>
               </button>
             ) : (
-              <span className="text-[16px] font-semibold text-ink truncate">{title}</span>
+              <span className="text-[15px] font-semibold text-ink truncate">{title}</span>
             )}
           </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            {headerRight}
-            {!backLink && (
-              <button
-                type="button"
-                onClick={() => onNavigate('settings')}
-                aria-label="Settings"
-                className="w-9 h-9 rounded-full bg-container text-brand text-[12px] font-semibold flex items-center justify-center hover:bg-container-high transition-colors cursor-pointer"
-              >
-                ST
-              </button>
-            )}
-          </div>
+          {headerRight && <div className="flex items-center gap-3 shrink-0">{headerRight}</div>}
         </header>
 
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 lg:px-8 py-6 lg:py-8 pb-24 lg:pb-10">
+        <main
+          key={route}
+          className="page-enter flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 pb-24 lg:pb-12"
+        >
           {children}
         </main>
       </div>
@@ -271,12 +212,12 @@ export function AppShell({
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-card border-t border-line grid grid-cols-5 h-16"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-card border-t border-line grid grid-cols-5 h-16 no-print"
       >
         {[
           {route: 'overview' as AppRoute, label: 'Overview', icon: LayoutDashboard},
           {route: 'workspace' as AppRoute, label: 'Workspace', icon: FileEdit},
-          {route: 'answers' as AppRoute, label: 'Answers', icon: BookmarkCheck},
+          {route: 'answers' as AppRoute, label: 'Saved', icon: BookmarkCheck},
           {route: 'comparison' as AppRoute, label: 'Compare', icon: GitCompareArrows},
         ].map((item) => {
           const Icon = item.icon;
@@ -287,7 +228,7 @@ export function AppShell({
               type="button"
               onClick={() => onNavigate(item.route)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold cursor-pointer ${
+              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium cursor-pointer ${
                 isActive ? 'text-brand' : 'text-ink-muted'
               }`}
             >
@@ -299,7 +240,7 @@ export function AppShell({
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-ink-muted cursor-pointer"
+          className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-muted cursor-pointer"
         >
           <Menu className="w-[18px] h-[18px]" aria-hidden="true" />
           <span>More</span>
